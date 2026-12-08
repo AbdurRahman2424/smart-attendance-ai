@@ -1,0 +1,184 @@
+"""Attendance sessions: multi-photo upload, records, review queue, CSV export."""
+from __future__ import annotations
+
+import csv
+import io
+import sqlite3
+from datetime import date
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi.responses import FileResponse, StreamingResponse
+
+from .. import config, db
+from ..deps import require_admin
+from ..imaging import decode_image, save_review_crop
+from ..pipeline.engine import AttendanceEngine
+from ..schemas import ReviewResolve, SessionSummary
+
+router = APIRouter(prefix="/api/attendance", tags=["attendance"])
+
+
+@router.post("/session", response_model=SessionSummary)
+async def mark_session(
+    course: str = Form(...),
+    session_date: str = Form(default=""),
+    files: list[UploadFile] = File(...),
+    _: None = Depends(require_admin),
+):
+    """Process 2-3 class photos and mark attendance for recognized students."""
+    day = session_date or date.today().isoformat()
+    engine = AttendanceEngine.instance()
+    if not engine.load_gallery():
+        raise HTTPException(status_code=400, detail="No enrolled students yet")
+
+    best: dict[int, tuple[float, str]] = {}
+    faces_seen = unknown = spoofs = 0
+    review_items: list[tuple[str, float, float, tuple, object]] = []
+
+    for upload in files:
+        image = decode_image(await upload.read())
+        outcomes = engine.process_image(image)
+        faces_seen += len(outcomes)
+        for o in outcomes:
+            d = o.decision
+            if d.decision == "match" and d.student_id is not None:
+                cur = best.get(d.student_id)
+                if cur is None or d.best_score > cur[0]:
+                    best[d.student_id] = (d.best_score, d.name or "")
+            else:
+                if d.decision == "spoof":
+                    spoofs += 1
+                elif d.decision == "unknown":
+                    unknown += 1
+                review_items.append((d.decision, d.best_score, d.margin, o.bbox, image))
+
+    marked: list[str] = []
+    already: list[str] = []
+    with db.get_conn() as conn:
+        for sid, (conf, name) in best.items():
+            try:
+                conn.execute(
+                    """INSERT INTO attendance (student_id, course, session_date, marked_at, confidence, status)
+                       VALUES (?, ?, ?, ?, ?, 'present')""",
+                    (sid, course, day, db.utcnow(), conf),
+                )
+                marked.append(name)
+            except sqlite3.IntegrityError:  # UNIQUE(student, course, date) -> no duplicates
+                already.append(name)
+
+        for reason, conf, margin, bbox, image in review_items:
+            crop = save_review_crop(image, bbox, reason)
+            conn.execute(
+                """INSERT INTO review_queue (course, session_date, reason, confidence, margin, bbox, crop_path, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                (course, day, reason, conf, margin, str(list(bbox)), crop, db.utcnow()),
+            )
+        db.log_action(
+            conn, "attendance.session",
+            f"{course} {day}: marked={len(marked)} flagged={len(review_items)}",
+        )
+
+    return SessionSummary(
+        course=course, session_date=day, photos=len(files), faces_seen=faces_seen,
+        marked=marked, already_marked=already, flagged=len(review_items),
+        unknown=unknown, spoofs=spoofs,
+    )
+
+
+@router.get("")
+def list_records(
+    date_: str = Query(default="", alias="date"),
+    course: str = Query(default=""),
+):
+    day = date_ or date.today().isoformat()
+    with db.get_conn() as conn:
+        rows = conn.execute(
+            """SELECT a.id, s.name, s.roll_no, a.course, a.session_date, a.marked_at,
+                      a.confidence, a.status
+               FROM attendance a JOIN students s ON s.id = a.student_id
+               WHERE a.session_date = ? AND (? = '' OR a.course = ?)
+               ORDER BY a.marked_at DESC""",
+            (day, course, course),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+@router.get("/review")
+def list_review(resolved: int = Query(default=0)):
+    with db.get_conn() as conn:
+        rows = conn.execute(
+            "SELECT * FROM review_queue WHERE resolved = ? ORDER BY id DESC", (resolved,)
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+@router.get("/review/{item_id}/crop")
+def review_crop(item_id: int):
+    with db.get_conn() as conn:
+        row = conn.execute("SELECT crop_path FROM review_queue WHERE id = ?", (item_id,)).fetchone()
+    if not row or not row["crop_path"]:
+        raise HTTPException(status_code=404, detail="No crop for this item")
+    path = config.REVIEW_DIR / row["crop_path"]
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Crop file missing")
+    return FileResponse(path, media_type="image/jpeg")
+
+
+@router.post("/review/{item_id}/resolve")
+def resolve_review(item_id: int, payload: ReviewResolve, _: None = Depends(require_admin)):
+    with db.get_conn() as conn:
+        row = conn.execute("SELECT * FROM review_queue WHERE id = ?", (item_id,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Review item not found")
+        if row["resolved"]:
+            raise HTTPException(status_code=409, detail="Already resolved")
+
+        if payload.action == "confirm":
+            if payload.student_id is None:
+                raise HTTPException(status_code=422, detail="student_id required to confirm")
+            try:
+                conn.execute(
+                    """INSERT INTO attendance (student_id, course, session_date, marked_at, confidence, status)
+                       VALUES (?, ?, ?, ?, ?, 'confirmed')""",
+                    (payload.student_id, row["course"], row["session_date"], db.utcnow(), row["confidence"]),
+                )
+            except sqlite3.IntegrityError:
+                pass  # already marked for that session
+            resolution = f"confirmed:{payload.student_id}"
+        else:
+            resolution = "dismissed"
+
+        conn.execute(
+            "UPDATE review_queue SET resolved = 1, resolution = ? WHERE id = ?",
+            (resolution, item_id),
+        )
+        db.log_action(conn, "attendance.review", f"item={item_id} {resolution}")
+    return {"id": item_id, "resolution": resolution}
+
+
+@router.get("/export.csv")
+def export_csv(
+    date_: str = Query(default="", alias="date"),
+    course: str = Query(default=""),
+):
+    day = date_ or date.today().isoformat()
+    with db.get_conn() as conn:
+        rows = conn.execute(
+            """SELECT s.roll_no, s.name, a.course, a.session_date, a.marked_at, a.confidence, a.status
+               FROM attendance a JOIN students s ON s.id = a.student_id
+               WHERE a.session_date = ? AND (? = '' OR a.course = ?)
+               ORDER BY s.name""",
+            (day, course, course),
+        ).fetchall()
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["roll_no", "name", "course", "date", "marked_at", "confidence", "status"])
+    for r in rows:
+        writer.writerow([r["roll_no"], r["name"], r["course"], r["session_date"],
+                         r["marked_at"], r["confidence"], r["status"]])
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="attendance_{day}.csv"'},
+    )

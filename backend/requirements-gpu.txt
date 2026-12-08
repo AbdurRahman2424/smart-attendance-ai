@@ -1,0 +1,20 @@
+# GPU machine requirements. Python 3.11 or 3.12 recommended.
+#
+# Step 1 - torch with CUDA (match the driver; cu126 shown as an example):
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
+#
+# Step 2 - liveness training only:
+numpy
+pillow
+#
+# Step 3 - optional, only if running the recognition evaluation there:
+#   pip install --no-deps facenet-pytorch && pip install requests tqdm
+# ultralytics
+# opencv-python-headless
+#
+# Step 4 - optional, only if serving the API there:
+# fastapi
+# uvicorn[standard]
+# python-multipart
+# pydantic
+# cryptography

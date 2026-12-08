@@ -1,0 +1,9 @@
+# Datasets and model weights are never committed
+data/
+models/*.pt
+models/*.onnx
+models/*.pth
+*.db
+*.db-wal
+*.db-shm
+secret.key

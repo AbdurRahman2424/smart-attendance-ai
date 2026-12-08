@@ -1,0 +1,13 @@
+# Real pipeline (heavy). Install after requirements.txt.
+#
+# CPU-only torch (no GPU wheel bloat):
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+#
+# On Python 3.14, facenet-pytorch's pinned deps (numpy<2, torch<2.3) have no
+# wheels, so install it without deps - it works with current numpy/torch/pillow:
+#   pip install --no-deps facenet-pytorch
+#   pip install requests tqdm
+#
+# Everything else:
+ultralytics>=8.2
+opencv-python-headless>=4.9

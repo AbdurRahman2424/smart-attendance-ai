@@ -1,0 +1,68 @@
+import { useEffect, useState } from 'react'
+import { api } from '../api'
+
+export default function ReviewPage() {
+  const [items, setItems] = useState([])
+  const [students, setStudents] = useState([])
+  const [choices, setChoices] = useState({})
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    api.review().then(setItems).catch((e) => setError(e.message))
+    api.students().then(setStudents).catch(() => {})
+  }, [])
+
+  async function resolve(id, action) {
+    try {
+      await api.resolveReview(id, action, action === 'confirm' ? Number(choices[id]) : null)
+      setItems(items.filter((i) => i.id !== id))
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+
+  return (
+    <div className="stack">
+      <h2>Review queue</h2>
+      {error && <p className="error">{error}</p>}
+      {items.length === 0 && <p className="muted">Nothing to review.</p>}
+      {items.map((item) => (
+        <div key={item.id} className="card stack">
+          <div className="review-head">
+            <img src={api.reviewCropUrl(item.id)} alt="flagged face" className="crop" />
+            <div>
+              <p className="tag">{item.reason}</p>
+              <p className="muted small">
+                score {item.confidence?.toFixed(2)} · margin {item.margin?.toFixed(2)}
+              </p>
+              <p className="muted small">{item.course} · {item.session_date}</p>
+            </div>
+          </div>
+          {item.reason !== 'spoof' && (
+            <select
+              value={choices[item.id] ?? ''}
+              onChange={(e) => setChoices({ ...choices, [item.id]: e.target.value })}
+            >
+              <option value="">Identify as…</option>
+              {students.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}{s.roll_no ? ` (${s.roll_no})` : ''}
+                </option>
+              ))}
+            </select>
+          )}
+          <div className="row">
+            {item.reason !== 'spoof' && (
+              <button className="btn" disabled={!choices[item.id]} onClick={() => resolve(item.id, 'confirm')}>
+                Confirm
+              </button>
+            )}
+            <button className="btn ghost" onClick={() => resolve(item.id, 'dismiss')}>
+              Dismiss
+            </button>
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
