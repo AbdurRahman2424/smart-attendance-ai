@@ -87,18 +87,35 @@ occluded or back-row faces - candidates for tiling (processing the photo in quad
 Caveat: this recall is count-based (detections vs annotated boxes), not IoU-matched,
 so it can overstate true recall if boxes are duplicated or misplaced.
 
-### Detector fine-tuning attempt (not completed)
+### Detector fine-tuning (GPU blocked, CPU succeeded)
 
-Goal: fine-tune a face detector on the 515 annotated classroom images. Outcome:
-1. Pretrained `yolov10n-face` scored mAP50 = 0.0000 on the 55-image test split at
-   both 640 and 1280 px - generic face detectors do not transfer to small 4K
-   classroom faces without domain data or tiling.
-2. Training crashed repeatedly on the RTX 5060 Ti with CUDA runtime errors
+Goal: fine-tune a face detector on the 515 annotated classroom images.
+
+1. GPU attempts failed repeatedly on the RTX 5060 Ti with CUDA runtime errors
    (`GET was unable to find an engine`, `CUDA error: unknown error`) inside the
-   ultralytics loss ops, with and without AMP - a torch 2.11+cu128 / Blackwell
-   incompatibility, not a configuration issue.
-Left as future work: train on CPU or a different CUDA stack, or tile the 4K
-images before detection.
+   ultralytics loss ops - tested v8/v10/v26 models, AMP off, cuDNN off,
+   deterministic off, batch 1-8. This is a torch 2.11+cu128 / Blackwell issue.
+2. CPU fallback worked (on the GPU box): `yolov8n-face` (a 5-landmark pose model),
+   2 epochs, imgsz 640, on a pose-format copy of the dataset (boxes kept,
+   keypoints marked invisible).
+
+| Metric (55-image test split, 989 instances) | Pretrained | Fine-tuned (2 ep, CPU) |
+|---|---|---|
+| mAP50 | 0.0000 | **0.8028** |
+| mAP50-95 | 0.0000 | 0.4458 |
+| Precision / Recall | 0.0 / 0.0 | 0.7229 / 0.8433 |
+
+Count-based recall on 5 test images (same detector, different input size):
+
+| imgsz | pretrained recall | fine-tuned recall |
+|---|---|---|
+| 640 | 0.362 | **0.691** |
+| 960 | 0.713 | 0.723 |
+| 1280 | 0.766 | 0.691 |
+
+Reading: domain fine-tuning turns a detector that found nothing into a usable
+classroom detector with 2 epochs; it saturates at 640 (its training resolution).
+Weights: `models/yolov8n-face-students.pt` (load with `ATT_FACE_MODEL=...`).
 
 ## 4. What is still missing
 
