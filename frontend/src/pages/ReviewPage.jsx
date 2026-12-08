@@ -24,18 +24,24 @@ export default function ReviewPage() {
   return (
     <div className="stack">
       <h2>Review queue</h2>
-      {error && <p className="error">{error}</p>}
-      {items.length === 0 && <p className="muted">Nothing to review.</p>}
+      <p className="muted small">Faces the system refused to decide. Confirm or dismiss each one.</p>
+      {error && <div className="banner error">{error}</div>}
+      {items.length === 0 && (
+        <div className="card empty">
+          <span className="big">✓</span>
+          Nothing to review.
+        </div>
+      )}
       {items.map((item) => (
         <div key={item.id} className="card stack">
           <div className="review-head">
             <img src={api.reviewCropUrl(item.id)} alt="flagged face" className="crop" />
-            <div>
-              <p className="tag">{item.reason}</p>
-              <p className="muted small">
+            <div className="stack" style={{ gap: 6 }}>
+              <span className={`tag ${item.reason}`}>{item.reason}</span>
+              <span className="muted small">
                 score {item.confidence?.toFixed(2)} · margin {item.margin?.toFixed(2)}
-              </p>
-              <p className="muted small">{item.course} · {item.session_date}</p>
+              </span>
+              <span className="muted small">{item.course} · {item.session_date}</span>
             </div>
           </div>
           {item.reason !== 'spoof' && (
@@ -53,7 +59,7 @@ export default function ReviewPage() {
           )}
           <div className="row">
             {item.reason !== 'spoof' && (
-              <button className="btn" disabled={!choices[item.id]} onClick={() => resolve(item.id, 'confirm')}>
+              <button className="btn primary" disabled={!choices[item.id]} onClick={() => resolve(item.id, 'confirm')}>
                 Confirm
               </button>
             )}

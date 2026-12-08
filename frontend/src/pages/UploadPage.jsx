@@ -5,6 +5,7 @@ export default function UploadPage() {
   const [course, setCourse] = useState('')
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
   const [files, setFiles] = useState([])
+  const [previews, setPreviews] = useState([])
   const [busy, setBusy] = useState(false)
   const [summary, setSummary] = useState(null)
   const [error, setError] = useState('')
@@ -15,6 +16,12 @@ export default function UploadPage() {
     api.stats().then(setStats).catch(() => {})
     api.health().then(setHealth).catch(() => {})
   }, [])
+
+  useEffect(() => {
+    const urls = files.map((f) => URL.createObjectURL(f))
+    setPreviews(urls)
+    return () => urls.forEach((u) => URL.revokeObjectURL(u))
+  }, [files])
 
   async function submit(e) {
     e.preventDefault()
@@ -42,14 +49,11 @@ export default function UploadPage() {
           <div className="stat"><strong>{stats.pending_review}</strong><span>to review</span></div>
         </div>
       )}
-      {health && (
-        <p className="muted small">
-          Pipeline: {health.detector} + {health.embedder} · liveness {health.liveness_enabled ? 'on' : 'off'}
-        </p>
-      )}
 
       <form className="card stack" onSubmit={submit}>
         <h2>Mark attendance</h2>
+        <p className="muted small">Upload 2-3 photos of the class. Enrolled students are marked automatically.</p>
+
         <label>
           Course
           <input value={course} onChange={(e) => setCourse(e.target.value)} placeholder="AI - A" required />
@@ -59,7 +63,7 @@ export default function UploadPage() {
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
         <label>
-          Class photos (2–3)
+          Class photos
           <input
             type="file"
             accept="image/*"
@@ -69,29 +73,56 @@ export default function UploadPage() {
             required
           />
         </label>
-        {files.length > 0 && <p className="muted small">{files.length} photo(s) selected</p>}
+
+        {previews.length > 0 && (
+          <div className="preview-grid">
+            {previews.map((url) => <img key={url} src={url} alt="selected class photo" />)}
+          </div>
+        )}
+
         <button className="btn primary" disabled={busy}>
-          {busy ? 'Processing…' : 'Mark attendance'}
+          {busy ? (<><span className="spinner" /> Processing…</>) : 'Mark attendance'}
         </button>
       </form>
 
-      {error && <p className="error">{error}</p>}
+      {error && <div className="banner error">{error}</div>}
 
       {summary && (
         <div className="card stack">
-          <h3>Session result</h3>
+          <div className="row space">
+            <h3>Session result</h3>
+            <span className="muted small">{summary.course} · {summary.session_date}</span>
+          </div>
           <p className="muted small">
             {summary.photos} photo(s) · {summary.faces_seen} faces seen
           </p>
-          <p><strong className="ok">Marked:</strong> {summary.marked.join(', ') || 'none'}</p>
+          <div>
+            <p className="small muted">Marked</p>
+            <div className="chips">
+              {summary.marked.length === 0 && <span className="muted small">none</span>}
+              {summary.marked.map((n) => <span key={n} className="chip">{n}</span>)}
+            </div>
+          </div>
           {summary.already_marked.length > 0 && (
-            <p><strong>Already marked:</strong> {summary.already_marked.join(', ')}</p>
+            <div>
+              <p className="small muted">Already marked</p>
+              <div className="chips">
+                {summary.already_marked.map((n) => <span key={n} className="chip gray">{n}</span>)}
+              </div>
+            </div>
           )}
-          <p>
-            <strong className="warn">Flagged:</strong> {summary.flagged}{' '}
-            <span className="muted small">(unknown {summary.unknown}, spoof {summary.spoofs})</span>
-          </p>
+          <div className="chips">
+            <span className="chip amber">flagged: {summary.flagged}</span>
+            <span className="chip gray">unknown: {summary.unknown}</span>
+            <span className="chip gray">spoof: {summary.spoofs}</span>
+          </div>
         </div>
+      )}
+
+      {health && (
+        <p className="muted small" style={{ textAlign: 'center' }}>
+          {health.detector} + {health.embedder} · liveness {health.liveness_enabled ? 'on' : 'off'}
+        </p>
       )}
     </div>
   )

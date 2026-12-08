@@ -14,14 +14,25 @@ export default function RecordsPage() {
   return (
     <div className="stack">
       <h2>Records</h2>
-      {error && <p className="error">{error}</p>}
+      {error && <div className="banner error">{error}</div>}
       <div className="row">
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        <input placeholder="Course (optional)" value={course} onChange={(e) => setCourse(e.target.value)} />
+        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ flex: 1 }} />
+        <input
+          placeholder="Course (optional)"
+          value={course}
+          onChange={(e) => setCourse(e.target.value)}
+          style={{ flex: 1 }}
+        />
       </div>
-      <a className="btn" href={api.exportUrl(date, course)}>Download CSV</a>
+      <a className="btn primary" href={api.exportUrl(date, course)}>Download CSV</a>
+
       <div className="card">
-        {records.length === 0 && <p className="muted">No records for this day.</p>}
+        {records.length === 0 && (
+          <div className="empty">
+            <span className="big">📄</span>
+            No records for this day.
+          </div>
+        )}
         {records.length > 0 && (
           <table>
             <thead>
@@ -34,7 +45,7 @@ export default function RecordsPage() {
                   <td>{r.course}</td>
                   <td>{new Date(r.marked_at).toLocaleTimeString()}</td>
                   <td>{r.confidence?.toFixed(2)}</td>
-                  <td>{r.status}</td>
+                  <td><span className={`status-badge ${r.status}`}>{r.status}</span></td>
                 </tr>
               ))}
             </tbody>
