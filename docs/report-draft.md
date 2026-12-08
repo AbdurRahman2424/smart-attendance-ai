@@ -206,6 +206,14 @@ crops; crop training -> 0.12; adding LFW reals -> BPCER 0.47 -> 0.01.
 | 960 | 0.713 | 186 ms |
 | 1280 | 0.766 | 181 ms |
 
+Detector domain fine-tuning (yolov8n-face, 8 epochs total, CPU):
+
+| Metric (test split) | Pretrained | Fine-tuned |
+|---|---|---|
+| mAP50 | 0.000 | 0.919 |
+| mAP50-95 | 0.000 | 0.654 |
+| Precision / Recall | 0.0 / 0.0 | 0.81 / 0.93 |
+
 ### 5.5 Fairness
 
 [FILL: breakdown by subgroup using the labels you have. Honest note: with
