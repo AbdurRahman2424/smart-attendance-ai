@@ -10,13 +10,17 @@ Gallery: 100 identities (1 image each) · genuine probes: 196 · impostors: 80.
 
 | Metric | Value |
 |---|---|
-| EER | **0.0531** (threshold at EER: 0.5437) |
+| EER | **0.0630** (threshold at EER: 0.5308) |
 | FAR at operating point (0.60) | **0.0** |
-| FRR at operating point (0.60) | **0.0969** |
-| Identification correct / wrong / rejected / ambiguous | 174 / 0 / 19 / 3 |
-| Precision / Recall / F1 | **1.000** / 0.888 / 0.940 |
+| FRR at operating point (0.60) | **0.0899** |
+| Identification correct / wrong / rejected / ambiguous | 171 / 0 / 17 / 1 |
+| Precision / Recall / F1 | **1.000** / 0.905 / 0.950 |
 | Impostor false accepts | **0 / 80** |
-| Latency per image (CPU) | mean **155.7 ms**, p95 193.9 ms |
+| Latency per image (CPU) | mean **595 ms**, p95 800 ms |
+
+Note: this run uses detector `imgsz=1280` (current default). An earlier run at 640
+gave EER 5.31%, FRR 9.69%, and 156 ms latency - so resolution costs latency but the
+current numbers are the ones for the deployed configuration.
 
 ROC/DET: `reports/roc.png` (from `reports/roc.csv`).
 
@@ -99,11 +103,11 @@ Goal: fine-tune a face detector on the 515 annotated classroom images.
    2 epochs, imgsz 640, on a pose-format copy of the dataset (boxes kept,
    keypoints marked invisible).
 
-| Metric (55-image test split, 989 instances) | Pretrained | Fine-tuned (2 ep, CPU) |
+| Metric (55-image test split, 989 instances) | Pretrained | Fine-tuned (2 ep, CPU) | Fine-tuned (+6 ep, CPU) |
 |---|---|---|
-| mAP50 | 0.0000 | **0.8028** |
-| mAP50-95 | 0.0000 | 0.4458 |
-| Precision / Recall | 0.0 / 0.0 | 0.7229 / 0.8433 |
+| mAP50 | 0.0000 | 0.8028 | **0.9188** |
+| mAP50-95 | 0.0000 | 0.4458 | 0.6542 |
+| Precision / Recall | 0.0 / 0.0 | 0.7229 / 0.8433 | 0.8091 / 0.9252 |
 
 Count-based recall on 5 test images (same detector, different input size):
 

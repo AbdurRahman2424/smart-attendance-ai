@@ -247,7 +247,7 @@ def main() -> None:
         bpcer_texture += int((r.texture_score or 1) < 0.35)
         bpcer_cnn += int(r.cnn_score is not None and r.cnn_score < 0.50)
     if n:
-        report["pad"]["bona_fide"] = {
+        report.setdefault("pad", {})["bona_fide"] = {
             "samples": n,
             "bpcer_texture": round(bpcer_texture / n, 4),
             "bpcer_cnn": round(bpcer_cnn / n, 4) if checker.cnn.model is not None else None,
