@@ -13,7 +13,7 @@ from .. import config, db
 from ..deps import require_admin
 from ..imaging import annotate_faces, decode_image, save_review_crop
 from ..pipeline.engine import AttendanceEngine
-from ..schemas import FaceBox, PhotoPreview, ReviewResolve, SessionSummary
+from ..schemas import FaceBox, ManualAttendance, PhotoPreview, ReviewResolve, SessionSummary
 
 router = APIRouter(prefix="/api/attendance", tags=["attendance"])
 
@@ -215,6 +215,56 @@ def resolve_review(item_id: int, payload: ReviewResolve, _: None = Depends(requi
         )
         db.log_action(conn, "attendance.review", f"item={item_id} {resolution}")
     return {"id": item_id, "resolution": resolution}
+
+
+@router.post("/manual")
+def manual_attendance(payload: ManualAttendance, _: None = Depends(require_admin)):
+    """Teacher override: mark or unmark one student for a class session."""
+    with db.get_conn() as conn:
+        cls = conn.execute("SELECT id, code FROM classes WHERE id = ?", (payload.class_id,)).fetchone()
+        if not cls:
+            raise HTTPException(status_code=404, detail="Class not found")
+        student = conn.execute("SELECT id, name FROM students WHERE id = ?", (payload.student_id,)).fetchone()
+        if not student:
+            raise HTTPException(status_code=404, detail="Student not found")
+
+        if payload.action == "mark":
+            conn.execute(
+                """INSERT INTO attendance (student_id, course, session_date, marked_at, confidence, status)
+                   VALUES (?, ?, ?, ?, NULL, 'manual')
+                   ON CONFLICT(student_id, course, session_date)
+                   DO UPDATE SET status = 'manual', marked_at = excluded.marked_at""",
+                (payload.student_id, cls["code"], payload.session_date, db.utcnow()),
+            )
+            result = "marked"
+        else:
+            cur = conn.execute(
+                "DELETE FROM attendance WHERE student_id = ? AND course = ? AND session_date = ?",
+                (payload.student_id, cls["code"], payload.session_date),
+            )
+            result = f"unmarked ({cur.rowcount} row(s))"
+
+        db.log_action(
+            conn, "attendance.manual",
+            f"{student['name']} {result} for {cls['code']} {payload.session_date}",
+        )
+    return {"student": student["name"], "class": cls["code"], "date": payload.session_date, "result": result}
+
+
+@router.delete("/{record_id}")
+def delete_record(record_id: int, _: None = Depends(require_admin)):
+    """Remove one attendance record (teacher correction)."""
+    with db.get_conn() as conn:
+        row = conn.execute(
+            """SELECT a.id, a.course, a.session_date, s.name
+               FROM attendance a JOIN students s ON s.id = a.student_id WHERE a.id = ?""",
+            (record_id,),
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Record not found")
+        conn.execute("DELETE FROM attendance WHERE id = ?", (record_id,))
+        db.log_action(conn, "attendance.delete", f"record={record_id} {row['name']} {row['course']} {row['session_date']}")
+    return {"deleted": record_id}
 
 
 @router.get("/export.csv")

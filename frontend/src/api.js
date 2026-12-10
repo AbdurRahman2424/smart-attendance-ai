@@ -62,6 +62,18 @@ export const api = {
   },
   records: (date, course) =>
     request(`/api/attendance?date=${encodeURIComponent(date)}&course=${encodeURIComponent(course)}`),
+  manualAttendance: (classId, studentId, date, action) =>
+    request('/api/attendance/manual', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        class_id: Number(classId),
+        student_id: Number(studentId),
+        session_date: date,
+        action,
+      }),
+    }),
+  deleteRecord: (id) => request(`/api/attendance/${id}`, { method: 'DELETE' }),
   review: () => request('/api/attendance/review'),
   resolveReview: (id, action, studentId) =>
     request(`/api/attendance/review/${id}/resolve`, {

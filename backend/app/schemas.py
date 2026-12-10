@@ -82,3 +82,10 @@ class SessionSummary(BaseModel):
 class ReviewResolve(BaseModel):
     action: Literal["confirm", "dismiss"]
     student_id: int | None = None
+
+
+class ManualAttendance(BaseModel):
+    class_id: int
+    student_id: int
+    session_date: str
+    action: Literal["mark", "unmark"]
