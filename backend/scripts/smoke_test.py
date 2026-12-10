@@ -99,7 +99,11 @@ else:
     )
     status, body = call("POST", "/api/attendance/session", payload, f"multipart/form-data; boundary={b}")
     summary = json.loads(body) if status == 200 else {}
-    check("session marks student", status == 200 and summary.get("marked") == ["Smoke Test"], body)
+    check(
+        "session marks student",
+        status == 200 and summary.get("marked") == ["Smoke Test"],
+        f"marked={summary.get('marked')} absent={summary.get('absent')} flagged={summary.get('flagged')}",
+    )
 
     status, body = call("GET", "/api/attendance?date=2026-01-01&course=SMOKE")
     check("records listed", status == 200 and len(json.loads(body)) == 1, body)
