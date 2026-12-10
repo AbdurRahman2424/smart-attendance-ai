@@ -86,33 +86,55 @@ sid = json.loads(body)["id"]
 
 image = open(face_path, "rb").read() if face_path else make_image()
 
+code = "SMOKE"
+class_id = None
 if real_detector and not face_path:
     print("SKIP enroll/session: real detector active, pass --face <path to a face photo>")
 else:
+    code = f"SMK{uuid.uuid4().hex[:6].upper()}"
+    status, body = call(
+        "POST", "/api/classes",
+        json.dumps({"name": "Smoke Class", "code": code}),
+        "application/json",
+    )
+    check("create class", status == 201, body)
+    class_id = json.loads(body)["id"] if status == 201 else None
+
+    status, body = call(
+        "POST", f"/api/classes/{class_id}/students",
+        json.dumps({"student_ids": [sid]}),
+        "application/json",
+    )
+    check("enroll student in class", status == 200 and json.loads(body).get("enrolled") == 1, body)
+
     b, payload = multipart({}, {"files": ("face.jpg", image)})
     status, body = call("POST", f"/api/students/{sid}/enroll", payload, f"multipart/form-data; boundary={b}")
     check("enroll", status == 200 and json.loads(body)["templates_stored"] == 1, body)
 
     b, payload = multipart(
-        {"course": "SMOKE", "session_date": "2026-01-01"},
+        {"class_id": str(class_id), "session_date": "2026-01-01"},
         {"files": ("class1.jpg", image)},
     )
     status, body = call("POST", "/api/attendance/session", payload, f"multipart/form-data; boundary={b}")
     summary = json.loads(body) if status == 200 else {}
     check(
-        "session marks student",
+        "session marks class student",
         status == 200 and summary.get("marked") == ["Smoke Test"],
         f"marked={summary.get('marked')} absent={summary.get('absent')} flagged={summary.get('flagged')}",
     )
 
-    status, body = call("GET", "/api/attendance?date=2026-01-01&course=SMOKE")
+    status, body = call("GET", f"/api/attendance?date=2026-01-01&course={code}")
     check("records listed", status == 200 and len(json.loads(body)) == 1, body)
 
-status, body = call("GET", "/api/attendance/export.csv?date=2026-01-01&course=SMOKE")
+status, body = call("GET", f"/api/attendance/export.csv?date=2026-01-01&course={code}")
 check("csv export", status == 200 and "roll_no" in body.splitlines()[0])
 
 status, body = call("DELETE", f"/api/students/{sid}")
 check("right to erasure", status == 200, body)
+
+if class_id:
+    status, body = call("DELETE", f"/api/classes/{class_id}")
+    check("delete smoke class", status == 200, body)
 
 print("\n" + ("ALL CHECKS PASSED" if failures == 0 else f"{failures} CHECK(S) FAILED"))
 sys.exit(1 if failures else 0)

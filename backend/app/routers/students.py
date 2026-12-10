@@ -35,7 +35,7 @@ def create_student(payload: StudentCreate, _: None = Depends(require_admin)):
 
 
 @router.get("", response_model=list[StudentOut])
-def list_students():
+def list_students(_: None = Depends(require_admin)):
     with db.get_conn() as conn:
         rows = conn.execute(
             """SELECT s.*, COUNT(t.id) AS templates
@@ -72,9 +72,8 @@ async def enroll_faces(
                 skipped += 1
                 continue
             # largest detected face
-            x1, y1, x2, y2 = max(
-                dets, key=lambda d: (d.bbox[2] - d.bbox[0]) * (d.bbox[3] - d.bbox[1])
-            ).bbox
+            chosen = max(dets, key=lambda d: (d.bbox[2] - d.bbox[0]) * (d.bbox[3] - d.bbox[1]))
+            x1, y1, x2, y2 = chosen.bbox
             crop = image[y1:y2, x1:x2]
             if crop.size == 0:
                 skipped += 1
@@ -83,7 +82,7 @@ async def enroll_faces(
             conn.execute(
                 """INSERT INTO face_templates (student_id, vector, dim, quality, created_at)
                    VALUES (?, ?, ?, ?, ?)""",
-                (student_id, encrypt_vector(emb.tobytes()), int(emb.size), float(dets[0].confidence), db.utcnow()),
+                (student_id, encrypt_vector(emb.tobytes()), int(emb.size), float(chosen.confidence), db.utcnow()),
             )
             stored += 1
 
@@ -112,10 +111,22 @@ def clear_templates(student_id: int, _: None = Depends(require_admin)):
 @router.delete("/{student_id}")
 def delete_student(student_id: int, _: None = Depends(require_admin)):
     """Right to erasure: templates and attendance rows cascade; review crops are purged."""
+    from .. import config
+
     with db.get_conn() as conn:
-        cur = conn.execute("DELETE FROM students WHERE id = ?", (student_id,))
-        if cur.rowcount == 0:
+        if not conn.execute("SELECT id FROM students WHERE id = ?", (student_id,)).fetchone():
             raise HTTPException(status_code=404, detail="Student not found")
-        db.log_action(conn, "student.delete", f"student={student_id} erased")
+        crops = conn.execute(
+            """SELECT id, crop_path FROM review_queue
+               WHERE crop_path IS NOT NULL AND resolution = ?""",
+            (f"confirmed:{student_id}",),
+        ).fetchall()
+        for crop in crops:
+            path = config.REVIEW_DIR / crop["crop_path"]
+            if path.exists():
+                path.unlink()
+            conn.execute("UPDATE review_queue SET crop_path = NULL WHERE id = ?", (crop["id"],))
+        conn.execute("DELETE FROM students WHERE id = ?", (student_id,))
+        db.log_action(conn, "student.delete", f"student={student_id} erased crops={len(crops)}")
     AttendanceEngine.instance().invalidate_gallery()
     return {"deleted": student_id}

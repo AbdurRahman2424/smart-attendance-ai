@@ -33,7 +33,7 @@ def create_class(payload: ClassCreate, _: None = Depends(require_admin)):
 
 
 @router.get("", response_model=list[ClassOut])
-def list_classes():
+def list_classes(_: None = Depends(require_admin)):
     with db.get_conn() as conn:
         rows = conn.execute(
             """SELECT c.*, COUNT(e.student_id) AS students
@@ -47,7 +47,7 @@ def list_classes():
 
 
 @router.get("/{class_id}")
-def class_detail(class_id: int):
+def class_detail(class_id: int, _: None = Depends(require_admin)):
     with db.get_conn() as conn:
         cls = conn.execute("SELECT * FROM classes WHERE id = ?", (class_id,)).fetchone()
         if not cls:
@@ -70,7 +70,18 @@ def enroll_students(class_id: int, payload: EnrollStudents, _: None = Depends(re
     with db.get_conn() as conn:
         if not conn.execute("SELECT id FROM classes WHERE id = ?", (class_id,)).fetchone():
             raise HTTPException(status_code=404, detail="Class not found")
-        for sid in payload.student_ids:
+        requested = sorted(set(payload.student_ids))
+        existing = {
+            r["id"]
+            for r in conn.execute(
+                f"SELECT id FROM students WHERE id IN ({','.join('?' * len(requested))})",
+                requested,
+            ).fetchall()
+        } if requested else set()
+        invalid = [sid for sid in requested if sid not in existing]
+        if invalid:
+            raise HTTPException(status_code=422, detail=f"Unknown student_id(s): {invalid}")
+        for sid in requested:
             try:
                 conn.execute(
                     "INSERT INTO class_enrollments (class_id, student_id, created_at) VALUES (?, ?, ?)",
@@ -78,7 +89,7 @@ def enroll_students(class_id: int, payload: EnrollStudents, _: None = Depends(re
                 )
                 added += 1
             except sqlite3.IntegrityError:
-                pass  # already enrolled or unknown student id
+                pass  # already enrolled
         db.log_action(conn, "class.enroll", f"class={class_id} added={added}")
     return {"class_id": class_id, "enrolled": added}
 

@@ -21,13 +21,14 @@ def health():
         "detector": engine.detector.name,
         "embedder": engine.embedder.name,
         "liveness_enabled": config.LIVENESS_ENABLED,
+        "admin_key_required": bool(config.ADMIN_API_KEY),
         "match_threshold": config.MATCH_THRESHOLD,
         "match_margin": config.MATCH_MARGIN,
     }
 
 
 @router.get("/stats")
-def stats():
+def stats(_: None = Depends(require_admin)):
     today = date.today().isoformat()
     with db.get_conn() as conn:
         students = conn.execute("SELECT COUNT(*) c FROM students WHERE active = 1").fetchone()["c"]
@@ -72,7 +73,7 @@ def purge(_: None = Depends(require_admin)):
 
 
 @router.get("/audit")
-def audit(limit: int = 100):
+def audit(limit: int = 100, _: None = Depends(require_admin)):
     with db.get_conn() as conn:
         rows = conn.execute(
             "SELECT * FROM audit_log ORDER BY id DESC LIMIT ?", (min(limit, 500),)

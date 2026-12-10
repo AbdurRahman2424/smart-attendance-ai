@@ -53,6 +53,26 @@ export default function RecordsPage() {
     }
   }
 
+  async function downloadCsv() {
+    setError('')
+    try {
+      const headers = {}
+      const key = localStorage.getItem('attendance_admin_key')
+      if (key) headers['X-Admin-Key'] = key
+      const res = await fetch(api.exportUrl(date, course), { headers })
+      if (!res.ok) throw new Error('CSV export failed')
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `attendance_${date}.csv`
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+
   return (
     <div className="stack">
       <h2>Records</h2>
@@ -67,7 +87,7 @@ export default function RecordsPage() {
           style={{ flex: 1 }}
         />
       </div>
-      <a className="btn primary" href={api.exportUrl(date, course)}>Download CSV</a>
+      <button type="button" className="btn primary" onClick={downloadCsv}>Download CSV</button>
 
       <div className="card stack">
         <h3>Manual correction</h3>

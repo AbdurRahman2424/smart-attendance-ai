@@ -150,6 +150,7 @@ async def mark_session(
 def list_records(
     date_: str = Query(default="", alias="date"),
     course: str = Query(default=""),
+    _: None = Depends(require_admin),
 ):
     day = date_ or date.today().isoformat()
     with db.get_conn() as conn:
@@ -165,7 +166,7 @@ def list_records(
 
 
 @router.get("/review")
-def list_review(resolved: int = Query(default=0)):
+def list_review(resolved: int = Query(default=0), _: None = Depends(require_admin)):
     with db.get_conn() as conn:
         rows = conn.execute(
             "SELECT * FROM review_queue WHERE resolved = ? ORDER BY id DESC", (resolved,)
@@ -174,7 +175,7 @@ def list_review(resolved: int = Query(default=0)):
 
 
 @router.get("/review/{item_id}/crop")
-def review_crop(item_id: int):
+def review_crop(item_id: int, _: None = Depends(require_admin)):
     with db.get_conn() as conn:
         row = conn.execute("SELECT crop_path FROM review_queue WHERE id = ?", (item_id,)).fetchone()
     if not row or not row["crop_path"]:
@@ -197,6 +198,8 @@ def resolve_review(item_id: int, payload: ReviewResolve, _: None = Depends(requi
         if payload.action == "confirm":
             if payload.student_id is None:
                 raise HTTPException(status_code=422, detail="student_id required to confirm")
+            if not conn.execute("SELECT id FROM students WHERE id = ?", (payload.student_id,)).fetchone():
+                raise HTTPException(status_code=422, detail="Unknown student_id")
             try:
                 conn.execute(
                     """INSERT INTO attendance (student_id, course, session_date, marked_at, confidence, status)
@@ -229,6 +232,12 @@ def manual_attendance(payload: ManualAttendance, _: None = Depends(require_admin
             raise HTTPException(status_code=404, detail="Student not found")
 
         if payload.action == "mark":
+            enrolled = conn.execute(
+                "SELECT 1 FROM class_enrollments WHERE class_id = ? AND student_id = ?",
+                (payload.class_id, payload.student_id),
+            ).fetchone()
+            if not enrolled:
+                raise HTTPException(status_code=422, detail="Student is not enrolled in this class")
             conn.execute(
                 """INSERT INTO attendance (student_id, course, session_date, marked_at, confidence, status)
                    VALUES (?, ?, ?, ?, NULL, 'manual')
@@ -271,6 +280,7 @@ def delete_record(record_id: int, _: None = Depends(require_admin)):
 def export_csv(
     date_: str = Query(default="", alias="date"),
     course: str = Query(default=""),
+    _: None = Depends(require_admin),
 ):
     day = date_ or date.today().isoformat()
     with db.get_conn() as conn:

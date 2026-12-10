@@ -2,7 +2,10 @@
 const BASE = import.meta.env.VITE_API_BASE ?? ''
 
 async function request(path, options = {}) {
-  const res = await fetch(`${BASE}${path}`, options)
+  const headers = { ...(options.headers || {}) }
+  const adminKey = localStorage.getItem('attendance_admin_key')
+  if (adminKey) headers['X-Admin-Key'] = adminKey
+  const res = await fetch(`${BASE}${path}`, { ...options, headers })
   if (!res.ok) {
     let detail = res.statusText
     try {

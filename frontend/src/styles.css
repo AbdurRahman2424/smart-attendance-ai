@@ -59,6 +59,12 @@ body {
 
 .topbar .spacer { flex: 1; }
 
+.pill-button {
+  padding: 6px 10px;
+  font-size: 0.74rem;
+  border-radius: 999px;
+}
+
 .pill {
   font-size: 0.72rem;
   font-weight: 600;

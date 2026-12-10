@@ -1,6 +1,30 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 
+function CropImage({ itemId }) {
+  const [src, setSrc] = useState('')
+  useEffect(() => {
+    let url = ''
+    let cancelled = false
+    ;(async () => {
+      const headers = {}
+      const key = localStorage.getItem('attendance_admin_key')
+      if (key) headers['X-Admin-Key'] = key
+      const res = await fetch(api.reviewCropUrl(itemId), { headers })
+      if (!res.ok) return
+      const blob = await res.blob()
+      url = URL.createObjectURL(blob)
+      if (!cancelled) setSrc(url)
+      else URL.revokeObjectURL(url)
+    })()
+    return () => {
+      cancelled = true
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [itemId])
+  return <img src={src} alt="flagged face" className="crop" />
+}
+
 export default function ReviewPage() {
   const [items, setItems] = useState([])
   const [students, setStudents] = useState([])
@@ -35,7 +59,7 @@ export default function ReviewPage() {
       {items.map((item) => (
         <div key={item.id} className="card stack">
           <div className="review-head">
-            <img src={api.reviewCropUrl(item.id)} alt="flagged face" className="crop" />
+            <CropImage itemId={item.id} />
             <div className="stack" style={{ gap: 6 }}>
               <span className={`tag ${item.reason}`}>{item.reason}</span>
               <span className="muted small">

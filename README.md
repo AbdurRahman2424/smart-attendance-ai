@@ -106,9 +106,16 @@ operating point with measured FAR/FRR.
 | `/api/stats` | GET | dashboard counters |
 | `/api/students` | GET/POST | roster |
 | `/api/students/{id}/enroll` | POST | upload enrollment photos → templates |
+| `/api/students/{id}/templates` | DELETE | clear templates (rebuild embeddings) |
 | `/api/students/{id}` | DELETE | right to erasure |
-| `/api/attendance/session` | POST | 2–3 class photos → mark attendance |
+| `/api/classes` | GET/POST | classes |
+| `/api/classes/{id}` | GET/DELETE | class detail / delete |
+| `/api/classes/{id}/students` | POST | enroll students in a class |
+| `/api/classes/{id}/students/{student_id}` | DELETE | remove student from a class |
+| `/api/attendance/session` | POST | class photos + `class_id` → mark routed attendance |
 | `/api/attendance` | GET | records by date/course |
+| `/api/attendance/manual` | POST | teacher mark/unmark override |
+| `/api/attendance/{id}` | DELETE | delete one attendance record |
 | `/api/attendance/review` | GET | flagged faces |
 | `/api/attendance/review/{id}/crop` | GET | flagged face thumbnail |
 | `/api/attendance/review/{id}/resolve` | POST | confirm / dismiss |
@@ -175,5 +182,5 @@ attendance-system/
 │   │   └── routers/           # students, attendance, admin
 │   └── requirements*.txt
 └── frontend/
-    └── src/pages/             # Mark, Review, Students, Records
+    └── src/pages/             # Mark, Classes, Students, Review, Records
 ```

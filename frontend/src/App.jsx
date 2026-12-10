@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { NavLink, Route, Routes } from 'react-router-dom'
 import UploadPage from './pages/UploadPage'
 import ReviewPage from './pages/ReviewPage'
@@ -66,12 +67,27 @@ const tabs = [
 ]
 
 export default function App() {
+  const [hasKey, setHasKey] = useState(() => Boolean(localStorage.getItem('attendance_admin_key')))
+
+  function editAdminKey() {
+    const current = localStorage.getItem('attendance_admin_key') || ''
+    const next = prompt('Admin API key (leave blank to clear). Only needed if the server has ATT_ADMIN_API_KEY set.', current)
+    if (next === null) return
+    if (next.trim()) localStorage.setItem('attendance_admin_key', next.trim())
+    else localStorage.removeItem('attendance_admin_key')
+    setHasKey(Boolean(next.trim()))
+    window.location.reload()
+  }
+
   return (
     <div className="app">
       <header className="topbar">
         <div className="brand-dot" />
         <h1>Smart Attendance</h1>
         <div className="spacer" />
+        <button type="button" className="btn ghost pill-button" onClick={editAdminKey}>
+          {hasKey ? 'Admin key ✓' : 'Admin key'}
+        </button>
         <span className="pill">online</span>
       </header>
       <main className="content">

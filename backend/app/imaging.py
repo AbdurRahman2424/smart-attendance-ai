@@ -15,10 +15,13 @@ from . import config
 
 def decode_image(data: bytes) -> np.ndarray:
     """Decode uploaded bytes to an RGB numpy array (no raw file is kept)."""
+    Image.MAX_IMAGE_PIXELS = 25_000_000
     try:
         img = Image.open(BytesIO(data)).convert("RGB")
     except Exception as exc:
         raise HTTPException(status_code=400, detail="Invalid image file") from exc
+    # Bound CPU/memory on phone screenshots while keeping faces detectable.
+    img.thumbnail((2560, 2560), Image.Resampling.LANCZOS)
     return np.asarray(img)
 
 

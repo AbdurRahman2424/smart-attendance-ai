@@ -48,7 +48,8 @@ if _frontend_dist.exists():
         """SPA fallback: deep links like /students must return index.html."""
         if full_path.startswith("api"):
             raise HTTPException(status_code=404, detail="Not Found")
-        candidate = _frontend_dist / full_path
-        if full_path and candidate.is_file():
+        root = _frontend_dist.resolve()
+        candidate = (root / full_path).resolve()
+        if full_path and candidate.is_file() and candidate.is_relative_to(root):
             return FileResponse(candidate)
-        return FileResponse(_frontend_dist / "index.html")
+        return FileResponse(root / "index.html")
