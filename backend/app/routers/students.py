@@ -93,6 +93,22 @@ async def enroll_faces(
     return {"student_id": student_id, "templates_stored": stored, "images_skipped": skipped}
 
 
+@router.delete("/{student_id}/templates")
+def clear_templates(student_id: int, _: None = Depends(require_admin)):
+    """Remove all face templates of a student (attendance records are kept).
+
+    Used to rebuild embeddings after adding/removing enrollment photos.
+    """
+    with db.get_conn() as conn:
+        student = conn.execute("SELECT id FROM students WHERE id = ?", (student_id,)).fetchone()
+        if not student:
+            raise HTTPException(status_code=404, detail="Student not found")
+        cur = conn.execute("DELETE FROM face_templates WHERE student_id = ?", (student_id,))
+        db.log_action(conn, "student.templates.clear", f"student={student_id} removed={cur.rowcount}")
+    AttendanceEngine.instance().invalidate_gallery()
+    return {"student_id": student_id, "templates_removed": cur.rowcount}
+
+
 @router.delete("/{student_id}")
 def delete_student(student_id: int, _: None = Depends(require_admin)):
     """Right to erasure: templates and attendance rows cascade; review crops are purged."""
