@@ -21,6 +21,20 @@ CREATE TABLE IF NOT EXISTS students (
     created_at    TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS classes (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    name       TEXT NOT NULL,
+    code       TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS class_enrollments (
+    class_id   INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+    student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (class_id, student_id)
+);
+
 -- Only embeddings are stored, never raw enrollment photos.
 CREATE TABLE IF NOT EXISTS face_templates (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,

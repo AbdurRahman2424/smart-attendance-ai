@@ -20,19 +20,32 @@ router = APIRouter(prefix="/api/attendance", tags=["attendance"])
 
 @router.post("/session", response_model=SessionSummary)
 async def mark_session(
-    course: str = Form(...),
+    class_id: int = Form(...),
     session_date: str = Form(default=""),
     files: list[UploadFile] = File(...),
     _: None = Depends(require_admin),
 ):
-    """Process 2-3 class photos and mark attendance for recognized students."""
+    """Process 2-3 class photos and mark attendance only for the class roster."""
     day = session_date or date.today().isoformat()
+    with db.get_conn() as conn:
+        cls = conn.execute("SELECT id, name, code FROM classes WHERE id = ?", (class_id,)).fetchone()
+        enrolled = {
+            r["student_id"]
+            for r in conn.execute(
+                "SELECT student_id FROM class_enrollments WHERE class_id = ?", (class_id,)
+            ).fetchall()
+        }
+    if not cls:
+        raise HTTPException(status_code=404, detail="Class not found")
+    course = cls["code"]
+
     engine = AttendanceEngine.instance()
     if not engine.load_gallery():
         raise HTTPException(status_code=400, detail="No enrolled students yet")
 
     best: dict[int, tuple[float, str]] = {}
     faces_seen = unknown = spoofs = 0
+    not_enrolled: list[str] = []
     review_items: list[tuple[str, float, float, tuple, object]] = []
     previews: list[PhotoPreview] = []
 
@@ -44,6 +57,14 @@ async def mark_session(
         for o in outcomes:
             d = o.decision
             if d.decision == "match" and d.student_id is not None:
+                if d.student_id not in enrolled:
+                    # recognized, but this person is not part of this class
+                    not_enrolled.append(d.name or "")
+                    photo_faces.append(
+                        FaceBox(bbox=list(o.bbox), label=f"{d.name} (not in class)",
+                                decision="not_enrolled", confidence=float(d.best_score))
+                    )
+                    continue
                 cur = best.get(d.student_id)
                 if cur is None or d.best_score > cur[0]:
                     best[d.student_id] = (d.best_score, d.name or "")
@@ -102,7 +123,12 @@ async def mark_session(
             )
         roster = [
             r["name"]
-            for r in conn.execute("SELECT name FROM students WHERE active = 1 ORDER BY name").fetchall()
+            for r in conn.execute(
+                """SELECT s.name FROM students s
+                   JOIN class_enrollments e ON e.student_id = s.id
+                   WHERE e.class_id = ? ORDER BY s.name""",
+                (class_id,),
+            ).fetchall()
         ]
         present = set(marked) | set(already)
         absent = [n for n in roster if n not in present]
@@ -113,8 +139,9 @@ async def mark_session(
         )
 
     return SessionSummary(
-        course=course, session_date=day, photos=len(files), faces_seen=faces_seen,
-        marked=marked, already_marked=already, absent=absent, flagged=len(review_items),
+        course=course, class_name=cls["name"], session_date=day, photos=len(files),
+        faces_seen=faces_seen, marked=marked, already_marked=already, absent=absent,
+        not_enrolled=sorted(set(not_enrolled)), flagged=len(review_items),
         unknown=unknown, spoofs=spoofs, previews=previews,
     )
 

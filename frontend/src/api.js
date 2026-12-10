@@ -35,9 +35,27 @@ export const api = {
     return request(`/api/students/${id}/enroll`, { method: 'POST', body: fd })
   },
 
-  markSession: (course, date, files) => {
+  classes: () => request('/api/classes'),
+  createClass: (data) =>
+    request('/api/classes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    }),
+  classDetail: (id) => request(`/api/classes/${id}`),
+  enrollInClass: (id, studentIds) =>
+    request(`/api/classes/${id}/students`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ student_ids: studentIds }),
+    }),
+  removeFromClass: (id, studentId) =>
+    request(`/api/classes/${id}/students/${studentId}`, { method: 'DELETE' }),
+  deleteClass: (id) => request(`/api/classes/${id}`, { method: 'DELETE' }),
+
+  markSession: (classId, date, files) => {
     const fd = new FormData()
-    fd.append('course', course)
+    fd.append('class_id', classId)
     fd.append('session_date', date)
     for (const f of files) fd.append('files', f)
     return request('/api/attendance/session', { method: 'POST', body: fd })

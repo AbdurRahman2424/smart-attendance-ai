@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { api } from '../api'
 
 export default function UploadPage() {
-  const [course, setCourse] = useState('')
+  const [classes, setClasses] = useState([])
+  const [classId, setClassId] = useState('')
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
   const [files, setFiles] = useState([])
   const [previews, setPreviews] = useState([])
@@ -15,6 +16,12 @@ export default function UploadPage() {
   useEffect(() => {
     api.stats().then(setStats).catch(() => {})
     api.health().then(setHealth).catch(() => {})
+    api.classes()
+      .then((cs) => {
+        setClasses(cs)
+        if (cs.length > 0) setClassId((prev) => prev || String(cs[0].id))
+      })
+      .catch(() => {})
   }, [])
 
   useEffect(() => {
@@ -27,9 +34,13 @@ export default function UploadPage() {
     e.preventDefault()
     setError('')
     setSummary(null)
+    if (!classId) {
+      setError('Create a class first (Classes tab), then enroll students in it.')
+      return
+    }
     setBusy(true)
     try {
-      const res = await api.markSession(course, date, files)
+      const res = await api.markSession(classId, date, files)
       setSummary(res)
       setFiles([])
       api.stats().then(setStats).catch(() => {})
@@ -55,8 +66,13 @@ export default function UploadPage() {
         <p className="muted small">Upload 2-3 photos of the class. Enrolled students are marked automatically.</p>
 
         <label>
-          Course
-          <input value={course} onChange={(e) => setCourse(e.target.value)} placeholder="AI - A" required />
+          Class
+          <select value={classId} onChange={(e) => setClassId(e.target.value)} required>
+            {classes.length === 0 && <option value="">No classes yet - create one in the Classes tab</option>}
+            {classes.map((c) => (
+              <option key={c.id} value={c.id}>{c.name} ({c.code})</option>
+            ))}
+          </select>
         </label>
         <label>
           Date
@@ -91,7 +107,7 @@ export default function UploadPage() {
         <div className="card stack">
           <div className="row space">
             <h3>Session result</h3>
-            <span className="muted small">{summary.course} · {summary.session_date}</span>
+            <span className="muted small">{summary.class_name || summary.course} · {summary.session_date}</span>
           </div>
           <p className="muted small">
             {summary.photos} photo(s) · {summary.faces_seen} faces seen
@@ -116,6 +132,14 @@ export default function UploadPage() {
               <p className="small muted">Absent (not detected)</p>
               <div className="chips">
                 {summary.absent.map((n) => <span key={n} className="chip gray">{n}</span>)}
+              </div>
+            </div>
+          )}
+          {summary.not_enrolled?.length > 0 && (
+            <div>
+              <p className="small muted">Recognized but not in this class</p>
+              <div className="chips">
+                {summary.not_enrolled.map((n) => <span key={n} className="chip amber">{n}</span>)}
               </div>
             </div>
           )}

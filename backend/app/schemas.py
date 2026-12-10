@@ -22,6 +22,22 @@ class StudentOut(BaseModel):
     templates: int = 0
 
 
+class ClassCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    code: str = Field(min_length=1, max_length=20)
+
+
+class ClassOut(BaseModel):
+    id: int
+    name: str
+    code: str
+    students: int = 0
+
+
+class EnrollStudents(BaseModel):
+    student_ids: list[int] = Field(min_length=1)
+
+
 class FaceResult(BaseModel):
     bbox: list[int]
     detection_confidence: float
@@ -49,12 +65,14 @@ class PhotoPreview(BaseModel):
 
 class SessionSummary(BaseModel):
     course: str
+    class_name: str = ""
     session_date: str
     photos: int
     faces_seen: int
     marked: list[str]
     already_marked: list[str]
     absent: list[str] = []
+    not_enrolled: list[str] = []
     flagged: int
     unknown: int
     spoofs: int

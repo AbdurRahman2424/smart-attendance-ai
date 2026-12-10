@@ -3,6 +3,7 @@ import UploadPage from './pages/UploadPage'
 import ReviewPage from './pages/ReviewPage'
 import StudentsPage from './pages/StudentsPage'
 import RecordsPage from './pages/RecordsPage'
+import ClassesPage from './pages/ClassesPage'
 
 const icons = {
   camera: (
@@ -31,6 +32,13 @@ const icons = {
       <path d="M8 14h8M8 17h5" />
     </>
   ),
+  classes: (
+    <>
+      <path d="M3 21h18" />
+      <path d="M5 21V8l7-4 7 4v13" />
+      <path d="M9 21v-6h6v6" />
+    </>
+  ),
 }
 
 function Icon({ name }) {
@@ -51,8 +59,9 @@ function Icon({ name }) {
 
 const tabs = [
   { to: '/', label: 'Mark', icon: 'camera' },
-  { to: '/review', label: 'Review', icon: 'review' },
+  { to: '/classes', label: 'Classes', icon: 'classes' },
   { to: '/students', label: 'Students', icon: 'users' },
+  { to: '/review', label: 'Review', icon: 'review' },
   { to: '/records', label: 'Records', icon: 'records' },
 ]
 
@@ -68,6 +77,7 @@ export default function App() {
       <main className="content">
         <Routes>
           <Route path="/" element={<UploadPage />} />
+          <Route path="/classes" element={<ClassesPage />} />
           <Route path="/review" element={<ReviewPage />} />
           <Route path="/students" element={<StudentsPage />} />
           <Route path="/records" element={<RecordsPage />} />
