@@ -11,9 +11,9 @@ from fastapi.responses import FileResponse, StreamingResponse
 
 from .. import config, db
 from ..deps import require_admin
-from ..imaging import decode_image, save_review_crop
+from ..imaging import annotate_faces, decode_image, save_review_crop
 from ..pipeline.engine import AttendanceEngine
-from ..schemas import ReviewResolve, SessionSummary
+from ..schemas import FaceBox, PhotoPreview, ReviewResolve, SessionSummary
 
 router = APIRouter(prefix="/api/attendance", tags=["attendance"])
 
@@ -34,23 +34,50 @@ async def mark_session(
     best: dict[int, tuple[float, str]] = {}
     faces_seen = unknown = spoofs = 0
     review_items: list[tuple[str, float, float, tuple, object]] = []
+    previews: list[PhotoPreview] = []
 
     for upload in files:
         image = decode_image(await upload.read())
         outcomes = engine.process_image(image)
         faces_seen += len(outcomes)
+        photo_faces: list[FaceBox] = []
         for o in outcomes:
             d = o.decision
             if d.decision == "match" and d.student_id is not None:
                 cur = best.get(d.student_id)
                 if cur is None or d.best_score > cur[0]:
                     best[d.student_id] = (d.best_score, d.name or "")
+                label = d.name or ""
+                confidence = d.best_score
             else:
                 if d.decision == "spoof":
                     spoofs += 1
+                    label = "Spoof"
                 elif d.decision == "unknown":
                     unknown += 1
+                    label = "Unknown"
+                else:
+                    label = f"? {d.name}"
                 review_items.append((d.decision, d.best_score, d.margin, o.bbox, image))
+                confidence = (
+                    o.liveness.cnn_score
+                    if d.decision == "spoof" and o.liveness.cnn_score is not None
+                    else d.best_score
+                )
+            photo_faces.append(
+                FaceBox(
+                    bbox=list(o.bbox),
+                    label=label,
+                    decision=d.decision,
+                    confidence=float(confidence or 0.0),
+                )
+            )
+        previews.append(
+            PhotoPreview(
+                annotated=annotate_faces(image, [f.model_dump() for f in photo_faces]),
+                faces=photo_faces,
+            )
+        )
 
     marked: list[str] = []
     already: list[str] = []
@@ -73,6 +100,13 @@ async def mark_session(
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
                 (course, day, reason, conf, margin, str(list(bbox)), crop, db.utcnow()),
             )
+        roster = [
+            r["name"]
+            for r in conn.execute("SELECT name FROM students WHERE active = 1 ORDER BY name").fetchall()
+        ]
+        present = set(marked) | set(already)
+        absent = [n for n in roster if n not in present]
+
         db.log_action(
             conn, "attendance.session",
             f"{course} {day}: marked={len(marked)} flagged={len(review_items)}",
@@ -80,8 +114,8 @@ async def mark_session(
 
     return SessionSummary(
         course=course, session_date=day, photos=len(files), faces_seen=faces_seen,
-        marked=marked, already_marked=already, flagged=len(review_items),
-        unknown=unknown, spoofs=spoofs,
+        marked=marked, already_marked=already, absent=absent, flagged=len(review_items),
+        unknown=unknown, spoofs=spoofs, previews=previews,
     )
 
 

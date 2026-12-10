@@ -239,8 +239,14 @@ input[type="file"]::file-selector-button {
   border: 1px solid var(--border);
 }
 
-.review-head { display: flex; gap: 14px; align-items: center; }
-.crop {
+.annotated {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  display: block;
+}
+
+.review-head { display: flex; gap: 14px; align-items: center; }.crop {
   width: 92px;
   height: 92px;
   object-fit: cover;

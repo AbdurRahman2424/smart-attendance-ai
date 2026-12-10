@@ -111,11 +111,37 @@ export default function UploadPage() {
               </div>
             </div>
           )}
+          {summary.absent?.length > 0 && (
+            <div>
+              <p className="small muted">Absent (not detected)</p>
+              <div className="chips">
+                {summary.absent.map((n) => <span key={n} className="chip gray">{n}</span>)}
+              </div>
+            </div>
+          )}
           <div className="chips">
             <span className="chip amber">flagged: {summary.flagged}</span>
             <span className="chip gray">unknown: {summary.unknown}</span>
             <span className="chip gray">spoof: {summary.spoofs}</span>
           </div>
+          {summary.previews?.map((pv, i) => (
+            <div key={i} className="stack" style={{ gap: 6 }}>
+              <img src={pv.annotated} alt={`annotated class photo ${i + 1}`} className="annotated" />
+              <div className="chips">
+                {pv.faces.map((f, j) => (
+                  <span
+                    key={j}
+                    className={
+                      'chip ' +
+                      (f.decision === 'match' ? '' : f.decision === 'ambiguous' ? 'amber' : 'gray')
+                    }
+                  >
+                    {f.label} {Math.round(f.confidence * 100)}%
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
       )}
 

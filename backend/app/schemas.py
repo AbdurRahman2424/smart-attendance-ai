@@ -35,6 +35,18 @@ class FaceResult(BaseModel):
     margin: float
 
 
+class FaceBox(BaseModel):
+    bbox: list[int]
+    label: str
+    decision: str
+    confidence: float
+
+
+class PhotoPreview(BaseModel):
+    annotated: str  # data URL
+    faces: list[FaceBox]
+
+
 class SessionSummary(BaseModel):
     course: str
     session_date: str
@@ -42,9 +54,11 @@ class SessionSummary(BaseModel):
     faces_seen: int
     marked: list[str]
     already_marked: list[str]
+    absent: list[str] = []
     flagged: int
     unknown: int
     spoofs: int
+    previews: list[PhotoPreview] = []
 
 
 class ReviewResolve(BaseModel):
