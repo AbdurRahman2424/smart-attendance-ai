@@ -6,7 +6,7 @@
 
 **Course:** Artificial Intelligence - Complex Computing Problem (A4)
 **Institution:** Bahria University, Lahore Campus
-**Group:** Hamza (03-134242-024), Haider Ali (03-134242-022), Mazin Jameel (03-134242-038), Mian AbdurRahman Qayyum (03-134242-039), Ahmad Uneeb (03-134242-047)
+**Group:** Mian AbdurRahman Qayyum (03-134242-039), Abdullah Akbar (03-134242-005)
 **Date:** 12 December 2026
 
 ---
