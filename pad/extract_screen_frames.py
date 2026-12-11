@@ -12,8 +12,8 @@ import cv2
 import numpy as np
 
 
-def make_detector(model_path, margin=0.25):
-    det = cv2.FaceDetectorYN_create(model_path, "", (320, 320), 0.6, 0.3, 5000)
+def make_detector(model_path, margin=0.25, min_score=0.6):
+    det = cv2.FaceDetectorYN_create(model_path, "", (320, 320), min_score, 0.3, 5000)
 
     def detect(frame):
         h, w = frame.shape[:2]
@@ -36,9 +36,10 @@ def main():
     ap.add_argument("--detector", default="/home/llm/notebooks/pad/yunet.onnx")
     ap.add_argument("--out", default="/home/llm/notebooks/pad/data/external/screen_frames")
     ap.add_argument("--every", type=int, default=10)
+    ap.add_argument("--min-score", type=float, default=0.6)
     args = ap.parse_args()
 
-    detect = make_detector(args.detector)
+    detect = make_detector(args.detector, min_score=args.min_score)
     os.makedirs(args.out, exist_ok=True)
     manifest = []
     for name in sorted(os.listdir(args.video_dir)):

@@ -1,0 +1,34 @@
+{
+ "frames": 461,
+ "apcer_0.5": 0.9913,
+ "spoof_prob_mean": 0.0129,
+ "videos": {
+  "20240823_194131": {
+   "frames": 87,
+   "spoof_prob_mean": 0.0666,
+   "frames_flagged_0.5": 0.046
+  },
+  "20240823_194241": {
+   "frames": 91,
+   "spoof_prob_mean": 0.0003,
+   "frames_flagged_0.5": 0.0
+  },
+  "IMG_5915": {
+   "frames": 94,
+   "spoof_prob_mean": 0.0005,
+   "frames_flagged_0.5": 0.0
+  },
+  "IMG_5987": {
+   "frames": 95,
+   "spoof_prob_mean": 0.0,
+   "frames_flagged_0.5": 0.0
+  },
+  "VID_20240823_171603": {
+   "frames": 94,
+   "spoof_prob_mean": 0.0009,
+   "frames_flagged_0.5": 0.0
+  }
+ },
+ "videos_mostly_flagged": 0,
+ "videos_total": 5
+}

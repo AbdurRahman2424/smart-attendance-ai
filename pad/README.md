@@ -10,7 +10,7 @@ subject-disjoint data. All numbers below come from the JSON files in
 | Kaggle dataset | What the public download actually contains |
 |---|---|
 | `axondata/liveness-detection-real-and-display-attacks-5k` | **sample-only**: 5 real jpgs + 5 screen-replay videos (0.16 GB) |
-| `axondata/photo-print-attacks-dataset-1k-individuals` | **sample-only**: 15 print-attack videos (1.15 GB - not downloaded) |
+| `axondata/photo-print-attacks-dataset-1k-individuals` | **sample-only**: 15 print-attack videos (1.15 GB, downloaded with owner approval) |
 | `nagatoyuki1218/anti-spoofing-siw-dataset` | 7,586 face frames, real + spoof, 57 subjects (0.29 GB) |
 
 The Axon pages advertise 5,000+ / 7,000+ attacks, but the entire public file
@@ -106,6 +106,28 @@ on the same crops (`results/app_liveness_external.json`): P(real) means are
 0.9845, 0.8550, 0.6566, 0.0202, 0.9936, i.e. it fully catches only 1 of the 5
 videos as well. Neither model solves phone-captured screen replay.
 
+Print attacks fail the same way (`results/print_external.json`, 1,257 face
+crops from the 15 print videos): APCER **0.9165** at 0.5 and 0 of 15 videos
+mostly flagged. On the re-extracted screen frames the APCER is 0.9913
+(`results/screen_external.json`). The SiW-trained detector does not transfer
+to either Axon medium.
+
+## Medium classifier: print vs screen (`train_medium.py`, `results/medium_cv.json`)
+
+The Axon folder names provide documented medium labels, so the print/screen
+half of the spec is trained separately from the real/attack detector. 5-fold
+CV grouped by video (each fold holds out 3 print + 1 screen video):
+
+- frame accuracy 0.8935 (majority baseline 0.7881)
+- print recall 0.9658, screen recall 0.6963
+- video-level majority vote **19/20 correct** (0.95)
+- confusion (rows true, cols pred): `[[1214, 43], [140, 321]]`
+
+Medium classification is much more learnable than cross-domain PAD; the weak
+spot is screen recall - screen frames are often called print. Together the two
+models cover the requested classes: binary PAD decides real vs attack, the
+medium head names print vs screen.
+
 ## Ablation: display-capture augmentations (`results/strong_aug/`)
 
 Adding JPEG recompression, downscale-upscale, blur and grayscale to training:
@@ -144,8 +166,9 @@ as much as signal, and neither model is deployable.
 
 ## Deployment readiness: NOT ready
 
-- Excellent on the SiW test split, but it does not detect a screen replay from
-  a phone camera at all - the exact attack an attendance kiosk will see.
+- Excellent on the SiW test split, but it does not detect screen or print
+  attacks captured on a phone at all - the exact attack an attendance kiosk
+  will see (APCER 0.99 screen, 0.92 print).
 - The public Axon data is sample-only (5 real images, 5 screen videos, 15 print
   videos, no subject IDs), so it cannot train or properly validate a robust
   print/screen classifier.
@@ -155,8 +178,7 @@ as much as signal, and neither model is deployable.
 
 To make it deployable: obtain the full Axon data (or record your own print /
 phone / monitor attacks with consent), label by medium, split by subject, and
-retrain with the same pipeline. If a >1 GB print sample download is wanted,
-`pad/` can pull it with your approval.
+retrain with the same pipeline.
 
 ## Reproduce (on the GPU box, from `/home/llm/notebooks/pad`)
 
@@ -169,6 +191,9 @@ python evaluate_external.py          # screen-replay check (needs yunet.onnx)
 python extract_screen_frames.py      # optional: cached face crops
 python evaluate_app_liveness.py      # optional: compare app liveness CNN
 python adapt_screen.py               # optional: leave-one-video-out adaptation
+python train_medium.py               # optional: print vs screen, video-grouped CV
+python evaluate_frames.py --frames-root data/external/print_frames \
+    --manifest data/external/print_frames/manifest.json --out print_frames.json
 ```
 
 Tests (local machine, from the repo root):

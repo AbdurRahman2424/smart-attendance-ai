@@ -1,0 +1,84 @@
+{
+ "frames": 1257,
+ "apcer_0.5": 0.9165,
+ "spoof_prob_mean": 0.0993,
+ "videos": {
+  "print_1": {
+   "frames": 55,
+   "spoof_prob_mean": 0.2048,
+   "frames_flagged_0.5": 0.2
+  },
+  "print_10": {
+   "frames": 77,
+   "spoof_prob_mean": 0.0192,
+   "frames_flagged_0.5": 0.013
+  },
+  "print_11": {
+   "frames": 76,
+   "spoof_prob_mean": 0.0107,
+   "frames_flagged_0.5": 0.0
+  },
+  "print_12": {
+   "frames": 80,
+   "spoof_prob_mean": 0.1609,
+   "frames_flagged_0.5": 0.175
+  },
+  "print_13": {
+   "frames": 89,
+   "spoof_prob_mean": 0.1934,
+   "frames_flagged_0.5": 0.1236
+  },
+  "print_14": {
+   "frames": 84,
+   "spoof_prob_mean": 0.0,
+   "frames_flagged_0.5": 0.0
+  },
+  "print_15": {
+   "frames": 93,
+   "spoof_prob_mean": 0.1872,
+   "frames_flagged_0.5": 0.1505
+  },
+  "print_2": {
+   "frames": 91,
+   "spoof_prob_mean": 0.0488,
+   "frames_flagged_0.5": 0.011
+  },
+  "print_3": {
+   "frames": 88,
+   "spoof_prob_mean": 0.0775,
+   "frames_flagged_0.5": 0.0682
+  },
+  "print_4": {
+   "frames": 85,
+   "spoof_prob_mean": 0.0069,
+   "frames_flagged_0.5": 0.0
+  },
+  "print_5": {
+   "frames": 85,
+   "spoof_prob_mean": 0.1293,
+   "frames_flagged_0.5": 0.1294
+  },
+  "print_6": {
+   "frames": 97,
+   "spoof_prob_mean": 0.0023,
+   "frames_flagged_0.5": 0.0
+  },
+  "print_7": {
+   "frames": 100,
+   "spoof_prob_mean": 0.0147,
+   "frames_flagged_0.5": 0.01
+  },
+  "print_8": {
+   "frames": 77,
+   "spoof_prob_mean": 0.0028,
+   "frames_flagged_0.5": 0.0
+  },
+  "print_9": {
+   "frames": 80,
+   "spoof_prob_mean": 0.4885,
+   "frames_flagged_0.5": 0.4375
+  }
+ },
+ "videos_mostly_flagged": 0,
+ "videos_total": 15
+}
