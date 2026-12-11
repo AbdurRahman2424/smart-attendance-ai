@@ -1,0 +1,58 @@
+{
+ "backbone": "resnet18",
+ "folds": [
+  {
+   "held_out": "20240823_194131",
+   "screen_frames": 44,
+   "screen_apcer": 0.8409,
+   "screen_prob_mean": 0.1912,
+   "siw_test_acer": 0.0336,
+   "siw_test_bpcer": 0.0021,
+   "best_val_acer": 0.0026,
+   "seconds": 35.0
+  },
+  {
+   "held_out": "20240823_194241",
+   "screen_frames": 46,
+   "screen_apcer": 0.0435,
+   "screen_prob_mean": 0.9425,
+   "siw_test_acer": 0.0077,
+   "siw_test_bpcer": 0.0,
+   "best_val_acer": 0.0037,
+   "seconds": 30.6
+  },
+  {
+   "held_out": "IMG_5915",
+   "screen_frames": 47,
+   "screen_apcer": 0.7872,
+   "screen_prob_mean": 0.2674,
+   "siw_test_acer": 0.0047,
+   "siw_test_bpcer": 0.0094,
+   "best_val_acer": 0.0118,
+   "seconds": 17.3
+  },
+  {
+   "held_out": "IMG_5987",
+   "screen_frames": 25,
+   "screen_apcer": 0.04,
+   "screen_prob_mean": 0.9272,
+   "siw_test_acer": 0.0038,
+   "siw_test_bpcer": 0.0,
+   "best_val_acer": 0.0062,
+   "seconds": 17.4
+  },
+  {
+   "held_out": "VID_20240823_171603",
+   "screen_frames": 46,
+   "screen_apcer": 0.0435,
+   "screen_prob_mean": 0.8706,
+   "siw_test_acer": 0.0115,
+   "siw_test_bpcer": 0.0,
+   "best_val_acer": 0.0064,
+   "seconds": 33.6
+  }
+ ],
+ "mean_screen_apcer": 0.351,
+ "mean_siw_test_acer": 0.0123,
+ "videos_fully_flagged": 0
+}

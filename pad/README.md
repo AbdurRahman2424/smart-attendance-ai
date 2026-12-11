@@ -131,6 +131,17 @@ ACER 0.0316, 0 of 5 videos fully flagged. So the architecture can learn
 screen-replay cues when they are in the training distribution - the failure is
 mostly missing data - but 5 videos do not generalise across capture setups.
 
+Backbone comparison on the same folds (`results/screen_lovo_resnet18.json`):
+
+| backbone | mean screen APCER | mean SiW test ACER | videos fully flagged |
+|---|---|---|---|
+| MobileNetV3-Small | 0.4316 | 0.0316 | 0/5 |
+| ResNet-18 | **0.3510** | **0.0123** | 0/5 |
+
+ResNet-18 adapts better and keeps SiW performance, but per-fold results swing
+between ~4% and ~84% APCER for both backbones - with 5 videos this is noise
+as much as signal, and neither model is deployable.
+
 ## Deployment readiness: NOT ready
 
 - Excellent on the SiW test split, but it does not detect a screen replay from

@@ -38,6 +38,7 @@ def main():
     ap.add_argument("--batch-size", type=int, default=32)
     ap.add_argument("--lr", type=float, default=3e-4)
     ap.add_argument("--freeze-until", type=int, default=7)
+    ap.add_argument("--backbone", default="mobilenet_v3_small", choices=["mobilenet_v3_small", "resnet18"])
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
@@ -91,7 +92,7 @@ def main():
                                 (n_real + n_spoof) / (2 * n_spoof)], dtype=torch.float32, device=device)
         train_loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True,
                                   num_workers=args.workers, drop_last=True)
-        model, _ = build_model(args.freeze_until)
+        model, _ = build_model(args.freeze_until, backbone=args.backbone)
         model.to(device)
         trainable = [p for p in model.parameters() if p.requires_grad]
         criterion = nn.CrossEntropyLoss(weight=weights)
@@ -146,6 +147,7 @@ def main():
         print(rec, flush=True)
 
     summary = {
+        "backbone": args.backbone,
         "folds": results,
         "mean_screen_apcer": round(float(np.mean([r["screen_apcer"] for r in results])), 4),
         "mean_siw_test_acer": round(float(np.mean([r["siw_test_acer"] for r in results])), 4),

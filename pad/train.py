@@ -69,7 +69,23 @@ def load_manifest(path, split):
         return [r for r in csv.DictReader(f) if r["split"] == split]
 
 
-def build_model(freeze_until, pretrained=True):
+def build_model(freeze_until, pretrained=True, backbone="mobilenet_v3_small"):
+    if backbone == "resnet18":
+        try:
+            weights = models.ResNet18_Weights.IMAGENET1K_V1 if pretrained else None
+            m = models.resnet18(weights=weights)
+            pretrained = weights is not None
+        except Exception as e:  # offline / weight download failed
+            print("pretrained weights unavailable, training from scratch:", e)
+            m = models.resnet18(weights=None)
+            pretrained = False
+        # early layers = stem + layer1 + layer2
+        for name in ("conv1", "bn1", "relu", "maxpool", "layer1", "layer2"):
+            for p in getattr(m, name).parameters():
+                p.requires_grad = False
+        m.fc = nn.Linear(m.fc.in_features, 2)
+        return m, pretrained
+
     if pretrained:
         try:
             m = models.mobilenet_v3_small(weights=models.MobileNet_V3_Small_Weights.IMAGENET1K_V1)
