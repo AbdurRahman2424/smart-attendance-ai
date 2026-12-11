@@ -1,5 +1,7 @@
 # Face PAD (anti-spoofing) classifier
 
+The full final write-up is in [`REPORT.md`](REPORT.md); this file is the quickstart.
+
 Binary presentation-attack detection: `real` (bona fide face) vs `spoof`.
 Trained on the GPU box (RTX 5060 Ti, torch 2.11.0+cu128) and evaluated on
 subject-disjoint data. All numbers below come from the JSON files in
