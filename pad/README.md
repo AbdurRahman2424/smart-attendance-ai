@@ -69,6 +69,22 @@ Caveat: frames from the same subject/video are highly correlated, so these
 numbers are optimistic compared with an identity-level measurement, and the
 test spoof class comes from only 2 subjects.
 
+Threshold calibration (on the val split) picked 0.5584, which gives test
+ACER 0.0287 - slightly worse than 0.5 (0.0249), so the default threshold 0.5
+is kept. The ROC is essentially saturated (AUC 1.0), so the choice barely
+matters on this dataset.
+
+Per-subject error analysis (`results/base/metrics.json`):
+
+- real frames: mean P(spoof) <= 0.0002 for all 9 test subjects
+- spoof frames: mean P(spoof) 0.918 (subject 002, 139 frames) and 0.970
+  (subject 018, 122 frames)
+- all 14 missed spoof frames (at 0.5) belong to the `f2=3` spoof subtype
+  (the replay-like medium); 12 of 14 are subject 002
+
+So the residual errors are concentrated in one spoof medium - the same
+replay-like medium that fails completely on the Axon screen videos.
+
 ## External screen-replay check (Axon videos, `results/base/external.json`)
 
 The 5 Axon screen-replay videos are cropped with YuNet and scored:
@@ -96,6 +112,25 @@ Adding JPEG recompression, downscale-upscale, blur and grayscale to training:
 test ACER 0.0479 (worse than 0.0249), AUC 0.9996, and still 0% of screen frames
 flagged. Domain-randomised augmentation did not fix the cross-domain gap.
 
+## Adaptation test: leave-one-video-out (`adapt_screen.py`, `results/screen_lovo.json`)
+
+For each of the 5 screen videos, the model is trained on SiW train + the other
+4 videos (spoof) and tested on the held-out video. Video is the split unit
+because the Axon release has no subject IDs.
+
+| held-out video | screen APCER | mean P(spoof) | SiW test ACER |
+|---|---|---|---|
+| 20240823_194131 | 0.1364 | 0.7578 | 0.0552 |
+| 20240823_194241 | 0.1087 | 0.8786 | 0.0327 |
+| IMG_5915 | 0.7660 | 0.2467 | 0.0479 |
+| IMG_5987 | 0.5600 | 0.4320 | 0.0059 |
+| VID_20240823_171603 | 0.5870 | 0.4583 | 0.0164 |
+
+Mean screen APCER **0.4316** (vs 1.0 with SiW-only training), mean SiW test
+ACER 0.0316, 0 of 5 videos fully flagged. So the architecture can learn
+screen-replay cues when they are in the training distribution - the failure is
+mostly missing data - but 5 videos do not generalise across capture setups.
+
 ## Deployment readiness: NOT ready
 
 - Excellent on the SiW test split, but it does not detect a screen replay from
@@ -122,4 +157,11 @@ python evaluate.py                   # test metrics
 python evaluate_external.py          # screen-replay check (needs yunet.onnx)
 python extract_screen_frames.py      # optional: cached face crops
 python evaluate_app_liveness.py      # optional: compare app liveness CNN
+python adapt_screen.py               # optional: leave-one-video-out adaptation
+```
+
+Tests (local machine, from the repo root):
+
+```bash
+backend/.venv/bin/python -m pytest pad/test_pad.py -q
 ```

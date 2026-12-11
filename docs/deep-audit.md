@@ -32,7 +32,7 @@ Scope: everything except the spoofing dataset task (paused by instruction).
 4. **Class roster incomplete:** class `AI-A` has 3 enrolled students, but the roster has 5. Attendance for Haider/Ahmad will be reported as recognized-but-not-in-class until they are enrolled.
 5. **Legacy course strings:** attendance DB contains old free-text courses (`Ai`, `ai`, `ai `) from before classes existed. New records use the class code (`AI-A`).
 6. **Review queue volume:** 93 crop files remain on disk even though all items are resolved; run the retention purge (`POST /api/admin/purge`) before submission.
-7. **Eval spoof folder absent locally:** `data/eval/spoof/` is not present after earlier data loss/restore, while reports still reference prior runs. Rebuild it before claiming fresh PAD eval numbers.
+7. **Eval spoof folder absent locally:** `data/eval/spoof/` is not present after earlier data loss/restore, while reports still reference prior runs. Rebuild it before claiming fresh PAD eval numbers. The newer SIW-based PAD work is separate: its scripts, measured results and report live in `pad/` (see `pad/README.md`); it was trained/evaluated on the GPU box and does not use `data/eval/`.
 8. **Report placeholders remain:** group/date/dataset counts, hardware, screenshots, fairness, references, and contributions still need human completion.
 9. **Consent not enforced in code:** `consented_at` is optional metadata. Enrollment is possible without a recorded consent date; treat signatures/process as a human gate.
 10. **Large annotated responses:** session previews return base64 images; fine for demos, but a session-history feature should store thumbnails deliberately rather than returning many MB per response.
