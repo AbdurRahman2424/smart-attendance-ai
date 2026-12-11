@@ -6,7 +6,7 @@
 
 **Course:** Artificial Intelligence - Complex Computing Problem (A4)
 **Institution:** Bahria University, Lahore Campus
-**Group:** [FILL names and roll numbers]
+**Group:** Hamza (03-134242-024), Haider Ali (03-134242-022), Mazin Jameel (03-134242-038), Mian AbdurRahman Qayyum (03-134242-039), Ahmad Uneeb (03-134242-047)
 **Date:** 12 December 2026
 
 ---
@@ -79,7 +79,9 @@ mitigations.]
 
 ### 2.2 Own data collection
 
-Own data came from 5 classmate volunteers (the enrolled students). Before any
+Own data came from 5 classmate volunteers (the enrolled students: Hamza,
+Haider Ali, Mazin Jameel, Mian AbdurRahman Qayyum, Ahmad Uneeb), all of whom
+have consented. Before any
 photos were taken, each participant was given the consent form
 (`docs/consent-form.md`) covering: face photographs for enrollment and
 testing, photos in classroom conditions (distance, angles, lighting, glasses),
@@ -233,13 +235,21 @@ Detector domain fine-tuning (yolov8n-face, 8 epochs total, CPU):
 
 ### 5.5 Fairness
 
-**Honest note (no subgroup breakdown is reported):** we did not record
-demographic labels (gender/age) for our 5 own volunteers, and with only 5
-identities any subgroup split would have 1-3 people per group, so conclusions
-would be meaningless. LFW also has no demographic labels. A proper fairness
-evaluation needs a labelled set such as FairFace/UTKFace with enough
-identities per group (see docs/research/dataset_4_fairness.md); this is listed
-as future work rather than claimed.
+Two kinds of robustness checks were done, and they should not be confused:
+
+1. **Appearance-variation checks (done, qualitative).** The team manually
+   checked recognition on our own volunteers with and without a cap, with and
+   without a moustache, and with a beard, across different people. These were
+   manual/session checks on the 5 volunteers, so we report them as observed
+   behaviour only - no numeric per-condition rates are claimed, because no
+   scored per-condition dataset was saved.
+2. **Demographic fairness (not measured).** We did not record demographic
+   labels (gender/age) for the 5 volunteers, and with only 5 identities any
+   subgroup split would have 1-3 people per group, so demographic conclusions
+   would be meaningless. LFW also has no demographic labels. A proper fairness
+   evaluation needs a labelled set such as FairFace/UTKFace with enough
+   identities per group (see docs/research/dataset_4_fairness.md); this is
+   listed as future work rather than claimed.
 
 ### 5.6 Ablation summary
 
