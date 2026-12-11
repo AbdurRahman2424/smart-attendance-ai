@@ -7,7 +7,7 @@
 **Course:** Artificial Intelligence - Complex Computing Problem (A4)
 **Institution:** Bahria University, Lahore Campus
 **Group:** [FILL names and roll numbers]
-**Date:** [FILL]
+**Date:** 12 December 2026
 
 ---
 
@@ -74,14 +74,21 @@ mitigations.]
 |---|---|---|
 | LFW (public benchmark) | recognition evaluation, 100 identities | 13,233 images |
 | CASIA-FASD (public) | liveness training (train subjects) and test (test subjects) | 8,126 frames |
-| Own classroom photos ([FILL count]) | multi-face robustness | [FILL] |
-| Own consented volunteers | enrollment + genuine probes | [FILL] students |
+| Own classroom/enrollment photos (43 photos: 36 enrollment + 7 session/test) | enrollment templates + multi-face session tests | 34 templates stored for 5 students |
+| Own consented volunteers | enrollment + genuine probes | 5 students |
 
 ### 2.2 Own data collection
 
-[FILL: consent form (docs/consent-form.md), number of participants, sessions,
-conditions, devices.] Each participant signed informed consent, was told the
-retention period and their right to deletion, and can withdraw.
+Own data came from 5 classmate volunteers (the enrolled students). Before any
+photos were taken, each participant was given the consent form
+(`docs/consent-form.md`) covering: face photographs for enrollment and
+testing, photos in classroom conditions (distance, angles, lighting, glasses),
+storage of face embeddings rather than raw photos where possible, the
+retention period, and the right to withdraw and have their data deleted
+(the app implements this as the "right to erasure" delete action). Collection
+sessions were: (1) enrollment photos per student, and (2) classroom-condition
+test photos. Photos were captured with a phone camera. Each participant was
+told the retention period and their right to deletion, and can withdraw.
 
 ### 2.3 Preprocessing
 
@@ -92,7 +99,7 @@ retention period and their right to deletion, and can withdraw.
 
 ### 2.4 Limitations
 
-Only [FILL] volunteers were available; the assignment target is 30-50. We
+Only 5 volunteers were available; the assignment target is 30-50. We
 compensate with LFW for scale and report this honestly.
 
 ---
@@ -161,13 +168,23 @@ React (Vite): Mark, Review, Students, Records. Mobile-first; the phone opens
 - **Testing:** end-to-end smoke test (`scripts/smoke_test.py`), ALL CHECKS PASSED in
   mock and real pipeline modes.
 
-[FILL: screenshots of the 4 pages.]
+Screenshots of the five pages (taken from the running system, 12 Dec 2026):
+
+![Mark attendance page](screenshots/upload.png)
+
+![Classes page](screenshots/classes.png)
+
+![Students page](screenshots/students.png)
+
+![Review page](screenshots/review.png)
+
+![Records page](screenshots/records.png)
 
 ---
 
 ## 5. Experiments and Evaluation
 
-Hardware: [FILL laptop CPU model, RAM]. GPU used only for training.
+Hardware: Intel Core i3-1115G4 (4 cores), 6.7 GiB RAM. GPU (RTX 5060 Ti) used only for training.
 
 ### 5.1 Verification (LFW, 100 identities)
 
@@ -216,9 +233,13 @@ Detector domain fine-tuning (yolov8n-face, 8 epochs total, CPU):
 
 ### 5.5 Fairness
 
-[FILL: breakdown by subgroup using the labels you have. Honest note: with
-[FILL] identities per group, conclusions are weak.] LFW has no demographic
-labels; FairFace/UTKFace could provide them (see docs/research/dataset_4_fairness.md).
+**Honest note (no subgroup breakdown is reported):** we did not record
+demographic labels (gender/age) for our 5 own volunteers, and with only 5
+identities any subgroup split would have 1-3 people per group, so conclusions
+would be meaningless. LFW also has no demographic labels. A proper fairness
+evaluation needs a labelled set such as FairFace/UTKFace with enough
+identities per group (see docs/research/dataset_4_fairness.md); this is listed
+as future work rather than claimed.
 
 ### 5.6 Ablation summary
 
@@ -286,7 +307,9 @@ and deserve the honest numbers we reported.
 5. akanametov/yolo-face, YOLO face detection models (GitHub).
 6. Ultralytics YOLO documentation.
 7. FastAPI, React, SQLite documentation.
-8. [FILL: any additional sources]
+8. Howard et al., MobileNetV3 (ICCV 2019) and He et al., Deep Residual Learning (CVPR 2016) - PAD backbone comparison (`pad/`).
+9. ISO/IEC 30107-3, biometric presentation attack detection testing - APCER/BPCER/ACER definitions used in `pad/`.
+10. SiW anti-spoofing dataset and Axon Liveness / Photo Print sample datasets (Kaggle) - PAD extension data (`pad/REPORT.md`).
 
 ## Appendix A - Reproduction
 
@@ -296,4 +319,16 @@ See README.md: venv setup, requirements, `uvicorn app.main:app`, `npm run dev`,
 
 ## Appendix B - Individual contributions
 
-[FILL per member: what each did, % contribution, and who can explain what in the viva.]
+Total work to be divided between members (fill Member / % / Viva columns later):
+
+| Work package | Member | % | Can explain in viva |
+|---|---|---|---|
+| Problem analysis, requirements, threat model, dataset & ethics docs |  |  |  |
+| Backend API (FastAPI): students, classes, attendance sessions, manual override, CSV export, audit log |  |  |  |
+| Recognition pipeline: detection, alignment, FaceNet embeddings, encrypted template storage |  |  |  |
+| Liveness: texture (LBP/FFT) + CNN, APCER/BPCER evaluation |  |  |  |
+| Frontend (React): Mark, Classes, Students, Review, Records pages |  |  |  |
+| Evaluation: LFW verification, detector-resolution ablation, classroom detector fine-tune |  |  |  |
+| PAD extension: SIW audit, subject-wise split, MobileNetV3/ResNet-18 training, external screen/print checks |  |  |  |
+| Testing/QA: unit tests, end-to-end smoke test, deep audit fixes |  |  |  |
+| Report writing, screenshots, demo preparation |  |  |  |
