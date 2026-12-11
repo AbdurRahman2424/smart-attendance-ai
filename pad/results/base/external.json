@@ -1,0 +1,71 @@
+{
+ "videos": [
+  {
+   "file": "20240823_194131.mp4",
+   "frames_sampled": 44,
+   "faces_found": 44,
+   "spoof_prob_mean": 0.0041,
+   "spoof_prob_median": 0.0003,
+   "frames_flagged_0.5": 0.0
+  },
+  {
+   "file": "20240823_194241.mp4",
+   "frames_sampled": 46,
+   "faces_found": 46,
+   "spoof_prob_mean": 0.0012,
+   "spoof_prob_median": 0.0,
+   "frames_flagged_0.5": 0.0
+  },
+  {
+   "file": "IMG_5915.MOV",
+   "frames_sampled": 47,
+   "faces_found": 47,
+   "spoof_prob_mean": 0.0,
+   "spoof_prob_median": 0.0,
+   "frames_flagged_0.5": 0.0
+  },
+  {
+   "file": "IMG_5987.MOV",
+   "frames_sampled": 48,
+   "faces_found": 25,
+   "spoof_prob_mean": 0.0,
+   "spoof_prob_median": 0.0,
+   "frames_flagged_0.5": 0.0
+  },
+  {
+   "file": "VID_20240823_171603.mp4",
+   "frames_sampled": 47,
+   "faces_found": 46,
+   "spoof_prob_mean": 0.0,
+   "spoof_prob_median": 0.0,
+   "frames_flagged_0.5": 0.0
+  }
+ ],
+ "reals": [
+  {
+   "file": "1.jpg",
+   "face_found": true,
+   "spoof_prob": 0.0
+  },
+  {
+   "file": "2.jpg",
+   "face_found": true,
+   "spoof_prob": 0.0
+  },
+  {
+   "file": "3.jpg",
+   "face_found": true,
+   "spoof_prob": 0.0006
+  },
+  {
+   "file": "4.jpg",
+   "face_found": true,
+   "spoof_prob": 0.0
+  },
+  {
+   "file": "5.jpg",
+   "face_found": true,
+   "spoof_prob": 0.0
+  }
+ ]
+}

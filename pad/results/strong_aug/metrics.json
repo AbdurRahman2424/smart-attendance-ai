@@ -1,0 +1,46 @@
+{
+ "checkpoint": "runs/pad_mobilenetv3_strong/best.pt",
+ "split": "test",
+ "n": 1220,
+ "accuracy": 0.9795,
+ "per_class": {
+  "real": {
+   "precision": 0.9746,
+   "recall": 1.0,
+   "f1": 0.9871,
+   "support": 959
+  },
+  "spoof": {
+   "precision": 1.0,
+   "recall": 0.9042,
+   "f1": 0.9497,
+   "support": 261
+  }
+ },
+ "confusion_matrix": {
+  "rows_true": [
+   "real",
+   "spoof"
+  ],
+  "cols_pred": [
+   "real",
+   "spoof"
+  ],
+  "matrix": [
+   [
+    959,
+    0
+   ],
+   [
+    25,
+    236
+   ]
+  ]
+ },
+ "apcer": 0.0958,
+ "bpcer": 0.0,
+ "acer": 0.0479,
+ "roc_auc": 0.9996,
+ "eer": 0.0115,
+ "threshold": 0.5
+}
