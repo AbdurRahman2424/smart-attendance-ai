@@ -194,7 +194,10 @@ finds it is worth marks.
   Cosine is the standard choice for normalized face embeddings: it measures
   direction (identity), ignoring magnitude (lighting/contrast scale).
 - Student score = best template match for that student; overall best and
-  second-best students are compared.
+  second-best students are compared. Code detail (`matcher.py`): per-student
+  aggregation happens *before* ranking, so one student’s multiple templates
+  can never occupy both 1st and 2nd place and fake an “ambiguous” margin
+  (there is a unit test for exactly this).
 - **Threshold 0.60** and **margin 0.08** (best − second). Margin exists for
   look-alikes: two students scoring similarly means “don’t guess” → review.
 
@@ -257,9 +260,13 @@ demo script — always quote the **current 1280px numbers** above.
 
 ## 8. Enrollment, sessions, review, erasure (operational logic)
 
-- **Enrollment:** upload photos → detect → keep best face per photo → liveness
-  is *not* the gate here (supervised by teacher) → embedding stored encrypted,
-  with the chosen face’s detection confidence as `quality`. Current templates:
+- **Enrollment:** upload photos → detect → keep the **largest-area** face per
+  photo (`students.py`: `max(dets, key=area)`) → liveness is *not* the gate
+  here (supervised by teacher; enrollment is the trusted moment — say this if
+  asked “can you enroll a photo?”) → embedding stored Fernet-encrypted
+  (`app/crypto.py`: AES128-CBC+HMAC, key in `data/secret.key` mode 0600 or
+  `ATT_ENCRYPTION_KEY` env), with the chosen face’s detection confidence as
+  `quality`. Raw photos are never stored (`images_skipped` counts no-face photos). Current templates:
   Haider 3, Mazin 4, Hamza 14, Ahmad 3, AbdurRahman 10 = **34**.
   *Known drift:* photo folders hold Ahmad 4 and Abdur Rahman 11 files — two
   photos were never converted to templates. Fix = clear + re-enroll those two.
@@ -292,6 +299,13 @@ The assignment requires ≥2 strategies compared with evidence. Ours:
 - **High-frequency FFT energy:** print dots / screen moiré shift energy to high
   frequencies.
 - Score = 0.7·entropy + 0.3·high-frequency (normalized/clipped).
+**App operating logic (`LivenessChecker.check`, `config.py`):** both strategies
+are scored every time, but the **CNN is primary whenever its weights are
+loaded** (threshold `ATT_LIVENESS_CNN_THRESHOLD`, default **0.50**); texture
+is only the fallback when no CNN weights exist (threshold
+`ATT_LIVENESS_TEXTURE_THRESHOLD`, default **0.35**). If `ATT_LIVENESS=0`,
+everything passes with reason “liveness disabled”. Examiner sentence:
+*“Texture is the safety net, CNN is the decision-maker.”*
 - **Measured verdict: useless against print attacks** — APCER **1.000** at 0.5
   (accepts every print attack), BPCER 0.000. Cheap, never rejects a real face,
   but provides *no security*. Saying this plainly is a strength: it’s why the
@@ -606,3 +620,102 @@ randomization ≠ domain data.
 latency at 40 faces, demographic fairness, screen APCER in the main app — the
 winning answer is: *“We didn’t measure that; here’s why, and here’s how we
 would.”* That sentence has saved more vivas than any metric.
+
+---
+
+## 17. Code-verified deep-dive notes (read from source, not docs)
+
+These details were verified against the code on 11 Dec 2026. If a slide or the
+older demo script contradicts them, the code wins.
+
+### 17.1 Exact per-face flow in code (`pipeline/engine.py`)
+
+- Singleton `AttendanceEngine.instance()` loads detector/embedder/liveness once;
+  gallery (decrypted templates of *active* students) is cached and invalidated
+  on enrollment/erasure (`invalidate_gallery()`).
+- `_pad_bbox(bbox, shape, ratio)`: expands box by x% of width/height, clamped
+  to image. **Embed uses ratio 0.4, liveness uses ratio 0.2** — same face, two
+  different crops, because the aligner needs more context than the liveness CNN.
+- Spoof-suspect faces **never reach the embedder**: decision is hard-coded
+  `MatchDecision("spoof", …)` and the loop continues. (Quote: “a phone replay
+  of an enrolled student cannot mark attendance” — engine docstring.)
+
+### 17.2 Embedder specifics (`pipeline/embedder.py`)
+
+- Real: `facenet_pytorch` InceptionResnetV1 (`pretrained="vggface2"`) +
+  MTCNN (`image_size=160, margin=32, keep_all=False, post_process=True`).
+  `margin=32` is deliberate — tight crops make MTCNN landmark detection fail.
+- If MTCNN alignment returns None → fallback plain 160×160 resize,
+  `(x−127.5)/128` normalization. Output L2-normalized, **dim 512**.
+- Mock mode (auto-fallback only): deterministic hash-seeded 128-d pseudo
+  embedding — plumbing test only, **never a recognizer**. Demo safety check:
+  `/api/health` must show `detector:"yolo-face"`, `embedder:"facenet-vggface2"`;
+  if it shows `mock`, real models failed to load — fix before demo
+  (`ATT_PIPELINE_MODE=real` makes it fail loudly instead of silently mocking).
+
+### 17.3 Session merge logic (`routers/attendance.py: mark_session`)
+
+- Across the 2–3 photos, each student keeps their **highest-confidence**
+  match (`best` dict) — one person in 3 photos is marked once, at their best score.
+- Insert relies on DB constraint `UNIQUE(student_id, course, session_date)`:
+  `IntegrityError` → counted as `already_marked` (duplicate protection is a
+  *schema* guarantee, not app-level hope).
+- Recognized-but-not-in-class faces appear in the preview + `not_enrolled`
+  list but are **not** written to the review queue (only spoof/unknown/
+  ambiguous are). Review rows store reason, confidence, margin, bbox string,
+  and a saved crop JPG (quality 85, UUID name) — cropped face only, never the
+  full class photo.
+- Annotated previews are base64 data URLs in the response only, downscaled to
+  max width 1280 — never written to disk (but responses can be large; §13 risks).
+- Statuses actually written: `present` (auto), `confirmed` (review confirm),
+  `manual` (teacher override, confidence NULL, ON CONFLICT upsert).
+
+### 17.4 Storage/security specifics (`db.py`, `crypto.py`, `imaging.py`, `main.py`)
+
+- SQLite **WAL** journal mode; `PRAGMA foreign_keys=ON` on every connection;
+  FK cascades: deleting a student deletes templates, enrollments, attendance.
+  `roll_no` UNIQUE (duplicate → HTTP 409), class `code` UNIQUE.
+- Templates: Fernet (AES-128-CBC + HMAC) over float32 bytes; key file
+  `data/secret.key` created with mode **0600** or via `ATT_ENCRYPTION_KEY`;
+  wrong key/tamper → `InvalidToken` → explicit ValueError. Losing the key =
+  losing all templates (rebuild by re-enrollment) — state this if asked backup.
+- Uploads: Pillow `MAX_IMAGE_PIXELS = 25_000_000` (decompression-bomb guard)
+  + thumbnail to ≤2560×2560 before any processing.
+- SPA serving: catch-all resolves the requested path and requires
+  `candidate.is_relative_to(frontend/dist)` before serving a file — the
+  path-traversal fix; `/api/*` unknown paths return JSON 404, deep links like
+  `/students` return `index.html`.
+- CORS is dev-only origins (localhost:5173) — production mode is single-origin
+  (backend serves the built frontend), so no CORS needed in the demo setup.
+- Retention purge (`POST /api/admin/purge`): deletes review rows that are
+  resolved **or** older than `RETENTION_DAYS` (default 30) and unlinks crops.
+
+### 17.5 Config knobs examiners may probe (`app/config.py`, all env-overridable)
+
+| Env var | Default | meaning |
+|---|---|---|
+| `ATT_MATCH_THRESHOLD` | 0.60 | cosine accept threshold |
+| `ATT_MATCH_MARGIN` | 0.08 | ambiguity margin |
+| `ATT_DET_CONFIDENCE` | 0.50 | YOLO box confidence floor |
+| `ATT_DET_IMG_SIZE` | 1280 | detector input size (§7.3) |
+
+| `ATT_LIVENESS` | 1 | liveness on/off |
+| `ATT_LIVENESS_CNN_THRESHOLD` | 0.50 | CNN P(real) operating point |
+| `ATT_LIVENESS_TEXTURE_THRESHOLD` | 0.35 | texture fallback threshold |
+| `ATT_PIPELINE_MODE` | auto | auto / real / mock model loading |
+| `ATT_RETENTION_DAYS` | 30 | review-crop retention |
+| `ATT_ADMIN_API_KEY` | empty | empty = auth disabled (known risk) |
+| `ATT_FACE_MODEL` / `ATT_LIVENESS_CNN` | `models/*.pt` | weight paths |
+
+Why thresholds live in config (docstring, quote it): *“so the report can
+justify each operating point with measured FAR/FRR numbers”* — exactly the
+Q5 answer in §14.
+
+### 17.6 Frontend map (5 routes, §4 pages)
+
+`/` Mark (UploadPage) · `/classes` · `/students` · `/review` · `/records`.
+API client (`frontend/src/api.js`) injects `X-Admin-Key` from localStorage on
+every request; CSV download and review-crop images use header-aware blob
+fetches (an `<img>`/anchor cannot send the header — that’s why they look
+different in code). App shell has the “Admin key” button + online pill fed by
+`/api/health`.
