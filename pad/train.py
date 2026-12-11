@@ -69,7 +69,7 @@ def load_manifest(path, split):
         return [r for r in csv.DictReader(f) if r["split"] == split]
 
 
-def build_model(freeze_until, pretrained=True, backbone="mobilenet_v3_small"):
+def build_model(freeze_until, pretrained=True, backbone="mobilenet_v3_small", num_classes=2):
     if backbone == "resnet18":
         try:
             weights = models.ResNet18_Weights.IMAGENET1K_V1 if pretrained else None
@@ -83,7 +83,7 @@ def build_model(freeze_until, pretrained=True, backbone="mobilenet_v3_small"):
         for name in ("conv1", "bn1", "relu", "maxpool", "layer1", "layer2"):
             for p in getattr(m, name).parameters():
                 p.requires_grad = False
-        m.fc = nn.Linear(m.fc.in_features, 2)
+        m.fc = nn.Linear(m.fc.in_features, num_classes)
         return m, pretrained
 
     if pretrained:
@@ -100,7 +100,7 @@ def build_model(freeze_until, pretrained=True, backbone="mobilenet_v3_small"):
     for p in m.features[:freeze_until].parameters():
         p.requires_grad = False
     in_features = m.classifier[3].in_features
-    m.classifier[3] = nn.Linear(in_features, 2)
+    m.classifier[3] = nn.Linear(in_features, num_classes)
     return m, pretrained
 
 

@@ -128,6 +128,25 @@ spot is screen recall - screen frames are often called print. Together the two
 models cover the requested classes: binary PAD decides real vs attack, the
 medium head names print vs screen.
 
+## Monolithic 3-class model (`train_three_class.py`, `results/three_class_cv.json`)
+
+The same folds with one 3-class head (real = SiW real, print/screen = Axon):
+
+| metric | value |
+|---|---|
+| accuracy | 0.9708 (mean fold 0.9710) |
+| real recall | 1.0000 |
+| print recall | 0.9793 |
+| screen recall | 0.6443 |
+
+Confusion (rows true, cols pred): `[[4795, 0, 0], [10, 1231, 16], [116, 48, 297]]`.
+
+Caveat: real frames come from SiW while attacks come from Axon, so the high
+accuracy is partly a domain shortcut. 116 screen frames were called real, the
+same screen-replay weakness seen everywhere else. The two-head setup is
+preferred because each head is evaluated on its own honest split instead of
+hiding both under one accuracy number.
+
 ## Ablation: display-capture augmentations (`results/strong_aug/`)
 
 Adding JPEG recompression, downscale-upscale, blur and grayscale to training:
@@ -192,6 +211,7 @@ python extract_screen_frames.py      # optional: cached face crops
 python evaluate_app_liveness.py      # optional: compare app liveness CNN
 python adapt_screen.py               # optional: leave-one-video-out adaptation
 python train_medium.py               # optional: print vs screen, video-grouped CV
+python train_three_class.py          # optional: monolithic real/print/screen CV
 python evaluate_frames.py --frames-root data/external/print_frames \
     --manifest data/external/print_frames/manifest.json --out print_frames.json
 ```
