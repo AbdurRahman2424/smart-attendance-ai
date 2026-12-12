@@ -121,17 +121,15 @@ async def mark_session(
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
                 (course, day, reason, conf, margin, str(list(bbox)), crop, db.utcnow()),
             )
-        roster = [
-            r["name"]
-            for r in conn.execute(
-                """SELECT s.name FROM students s
-                   JOIN class_enrollments e ON e.student_id = s.id
-                   WHERE e.class_id = ? ORDER BY s.name""",
-                (class_id,),
-            ).fetchall()
-        ]
+        roster_rows = conn.execute(
+            """SELECT s.id, s.name FROM students s
+               JOIN class_enrollments e ON e.student_id = s.id
+               WHERE e.class_id = ? ORDER BY s.name""",
+            (class_id,),
+        ).fetchall()
         present = set(marked) | set(already)
-        absent = [n for n in roster if n not in present]
+        absent_students = [r for r in roster_rows if r["name"] not in present]
+        absent = [r["name"] for r in absent_students]
 
         db.log_action(
             conn, "attendance.session",
@@ -141,6 +139,7 @@ async def mark_session(
     return SessionSummary(
         course=course, class_name=cls["name"], session_date=day, photos=len(files),
         faces_seen=faces_seen, marked=marked, already_marked=already, absent=absent,
+        absent_students=[{"id": r["id"], "name": r["name"]} for r in absent_students],
         not_enrolled=sorted(set(not_enrolled)), flagged=len(review_items),
         unknown=unknown, spoofs=spoofs, previews=previews,
     )

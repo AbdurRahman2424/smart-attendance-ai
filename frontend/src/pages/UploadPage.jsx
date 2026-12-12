@@ -10,6 +10,8 @@ export default function UploadPage() {
   const [busy, setBusy] = useState(false)
   const [summary, setSummary] = useState(null)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [markingId, setMarkingId] = useState(null)
   const [stats, setStats] = useState(null)
   const [health, setHealth] = useState(null)
 
@@ -29,6 +31,27 @@ export default function UploadPage() {
     setPreviews(urls)
     return () => urls.forEach((u) => URL.revokeObjectURL(u))
   }, [files])
+
+  async function manualMarkAbsent(student) {
+    setError('')
+    setNotice('')
+    setMarkingId(student.id)
+    try {
+      const res = await api.manualAttendance(classId, student.id, summary.session_date, 'mark')
+      setNotice(`${res.student}: ${res.result} (${res.class}, ${res.date})`)
+      setSummary((prev) => ({
+        ...prev,
+        marked: [...prev.marked, student.name],
+        absent: (prev.absent || []).filter((n) => n !== student.name),
+        absent_students: (prev.absent_students || []).filter((s) => s.id !== student.id),
+      }))
+      api.stats().then(setStats).catch(() => {})
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setMarkingId(null)
+    }
+  }
 
   async function submit(e) {
     e.preventDefault()
@@ -102,6 +125,7 @@ export default function UploadPage() {
       </form>
 
       {error && <div className="banner error">{error}</div>}
+      {notice && <div className="banner success">{notice}</div>}
 
       {summary && (
         <div className="card stack">
@@ -127,11 +151,23 @@ export default function UploadPage() {
               </div>
             </div>
           )}
-          {summary.absent?.length > 0 && (
+          {summary.absent_students?.length > 0 && (
             <div>
-              <p className="small muted">Absent (not detected)</p>
-              <div className="chips">
-                {summary.absent.map((n) => <span key={n} className="chip gray">{n}</span>)}
+              <p className="small muted">Absent (not detected) — teacher can mark present by hand:</p>
+              <div className="stack" style={{ gap: 6 }}>
+                {summary.absent_students.map((s) => (
+                  <div key={s.id} className="row space">
+                    <span className="chip gray">{s.name}</span>
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={markingId === s.id}
+                      onClick={() => manualMarkAbsent(s)}
+                    >
+                      {markingId === s.id ? 'Marking…' : 'Mark present'}
+                    </button>
+                  </div>
+                ))}
               </div>
             </div>
           )}

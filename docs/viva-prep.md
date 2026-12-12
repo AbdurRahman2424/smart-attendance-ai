@@ -279,7 +279,12 @@ demo script — always quote the **current 1280px numbers** above.
   personal data — retention purge exists (`POST /api/admin/purge`); 93 old
   crops currently sit on disk, all resolved → purge before submission.
 - **Manual override:** teacher mark/unmark with audit entry; marking requires
-  class enrollment (422 otherwise — added in the deep audit).
+  class enrollment (422 otherwise — added in the deep audit). Two entry points:
+  (1) Records page “Manual correction” — its student dropdown is filtered to
+  the selected class’s roster; (2) on the Mark page session result, every
+  absent student (returned as `absent_students` with IDs) has a **Mark present**
+  button right there, so the teacher fixes AI misses without switching pages.
+  Covered by smoke checks: manual unmark → manual mark → unknown student 404.
 - **Erasure:** deleting a student removes templates, attendance, audit detail,
   *and* review-crop files for items resolved as that student (completeness fix
   from the audit: crops were previously left behind).

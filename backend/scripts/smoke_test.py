@@ -126,6 +126,28 @@ else:
     status, body = call("GET", f"/api/attendance?date=2026-01-01&course={code}")
     check("records listed", status == 200 and len(json.loads(body)) == 1, body)
 
+    # Teacher manual override: unmark the AI mark, then mark by hand again.
+    status, body = call(
+        "POST", "/api/attendance/manual",
+        json.dumps({"class_id": class_id, "student_id": sid, "session_date": "2026-01-01", "action": "unmark"}),
+        "application/json",
+    )
+    check("manual unmark", status == 200 and "unmarked (1" in json.loads(body).get("result", ""), body)
+
+    status, body = call(
+        "POST", "/api/attendance/manual",
+        json.dumps({"class_id": class_id, "student_id": sid, "session_date": "2026-01-01", "action": "mark"}),
+        "application/json",
+    )
+    check("manual mark", status == 200 and json.loads(body).get("result") == "marked", body)
+
+    status, body = call(
+        "POST", "/api/attendance/manual",
+        json.dumps({"class_id": class_id, "student_id": 999999, "session_date": "2026-01-01", "action": "mark"}),
+        "application/json",
+    )
+    check("manual mark unknown student rejected", status == 404, body)
+
 status, body = call("GET", f"/api/attendance/export.csv?date=2026-01-01&course={code}")
 check("csv export", status == 200 and "roll_no" in body.splitlines()[0])
 

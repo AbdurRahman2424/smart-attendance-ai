@@ -63,6 +63,11 @@ class PhotoPreview(BaseModel):
     faces: list[FaceBox]
 
 
+class AbsentStudent(BaseModel):
+    id: int
+    name: str
+
+
 class SessionSummary(BaseModel):
     course: str
     class_name: str = ""
@@ -72,6 +77,7 @@ class SessionSummary(BaseModel):
     marked: list[str]
     already_marked: list[str]
     absent: list[str] = []
+    absent_students: list[AbsentStudent] = []
     not_enrolled: list[str] = []
     flagged: int
     unknown: int

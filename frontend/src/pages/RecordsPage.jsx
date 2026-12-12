@@ -7,6 +7,7 @@ export default function RecordsPage() {
   const [records, setRecords] = useState([])
   const [classes, setClasses] = useState([])
   const [students, setStudents] = useState([])
+  const [classStudents, setClassStudents] = useState(null)
   const [classId, setClassId] = useState('')
   const [studentId, setStudentId] = useState('')
   const [error, setError] = useState('')
@@ -26,6 +27,16 @@ export default function RecordsPage() {
     }).catch(() => {})
     api.students().then(setStudents).catch(() => {})
   }, [])
+
+  useEffect(() => {
+    if (!classId) { setClassStudents(null); return }
+    api.classDetail(classId)
+      .then((detail) => {
+        setClassStudents(detail.students || [])
+        setStudentId((prev) => ((detail.students || []).some((s) => String(s.id) === prev) ? prev : ''))
+      })
+      .catch(() => setClassStudents(null))
+  }, [classId])
 
   async function manual(action) {
     setError('')
@@ -91,7 +102,7 @@ export default function RecordsPage() {
 
       <div className="card stack">
         <h3>Manual correction</h3>
-        <p className="muted small">Teacher override for {date}. Also used to fix a wrongly marked student.</p>
+        <p className="muted small">Teacher override for {date}. Also used to fix a wrongly marked student. Only students enrolled in the selected class can be marked.</p>
         <div className="row">
           <select value={classId} onChange={(e) => setClassId(e.target.value)} style={{ flex: 1 }}>
             {classes.length === 0 && <option value="">No classes</option>}
@@ -99,7 +110,7 @@ export default function RecordsPage() {
           </select>
           <select value={studentId} onChange={(e) => setStudentId(e.target.value)} style={{ flex: 1 }}>
             <option value="">Student…</option>
-            {students.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            {(classStudents ?? students).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </div>
         <div className="row">
