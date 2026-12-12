@@ -233,6 +233,12 @@ Detector domain fine-tuning (yolov8n-face, 8 epochs total, CPU):
 | mAP50-95 | 0.000 | 0.654 |
 | Precision / Recall | 0.0 / 0.0 | 0.81 / 0.93 |
 
+Important clarification: the classroom annotations used for this fine-tuning
+experiment are student/person boxes, so the fine-tuned model is a student
+detector, not a tight face detector. The application itself therefore uses
+the pretrained YOLO-face model (tight face boxes) by default; the fine-tuned
+weights are reported as an experiment, not as the deployed face detector.
+
 ### 5.5 Fairness
 
 Two kinds of robustness checks were done, and they should not be confused:
