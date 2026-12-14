@@ -4,6 +4,8 @@
 **Group:** Mian AbdurRahman Qayyum (03-134242-039), Abdullah Akbar (03-134242-005)
 **Volunteers (data subjects, consented):** Hamza, Haider Ali, Mazin Jameel, Mian AbdurRahman Qayyum, Ahmad Uneeb
 
+> **AI-focused companion:** `docs/viva-ai-deep-dive.md` — super-detailed Q&A on how the AI runs, how data comes in, and how data goes out (tracing every tensor, threshold, training run, and output path). Read that first tomorrow.
+>
 > **How to use this document.** Sections 1–3 are your 10-minute read before the
 > viva. Sections 4–13 are the deep material examiners probe. Section 14 is a
 > Q&A bank — read the questions, answer out loud, then check the model answer.
